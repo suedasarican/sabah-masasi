@@ -1,0 +1,289 @@
+import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../../core/date_utils.dart';
+import '../../core/theme.dart';
+import '../../models/session.dart';
+import '../../state/auth_provider.dart';
+import '../../state/routine_provider.dart';
+import '../../widgets/coffee_cup.dart';
+import '../../widgets/common.dart';
+import '../session/session_screen.dart';
+
+/// "Bugün" ekranı: selamlama, seri, günün menüsü ve günün 3 işi.
+class TodayScreen extends StatelessWidget {
+  const TodayScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final routine = context.watch<RoutineProvider>();
+    final user = context.watch<AuthProvider>().user;
+    final now = routine.now;
+
+    if (!routine.loaded) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    return SafeArea(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+        children: [
+          Text(
+            '${greetingFor(now)}, ${user?.firstName ?? ''}',
+            style: Theme.of(context).textTheme.headlineMedium,
+          ),
+          const SizedBox(height: 4),
+          Text(
+            DateFormat('d MMMM y, EEEE', 'tr_TR').format(now),
+            style: const TextStyle(color: AppColors.muted),
+          ),
+          const SizedBox(height: 20),
+          _MenuCard(doneToday: routine.stats.doneToday),
+          const SizedBox(height: 16),
+          _StreakCard(),
+          const SizedBox(height: 16),
+          const _TasksCard(),
+          const SizedBox(height: 16),
+          SectionCard(
+            title: 'Günün sorusu',
+            child: Text(
+              routine.todayPlan.question,
+              style: const TextStyle(
+                fontFamily: AppFonts.serif,
+                fontStyle: FontStyle.italic,
+                fontSize: 17,
+                height: 1.4,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _MenuCard extends StatelessWidget {
+  const _MenuCard({required this.doneToday});
+
+  final bool doneToday;
+
+  @override
+  Widget build(BuildContext context) {
+    final content = context.read<RoutineProvider>().todayContent;
+    return Card(
+      color: AppColors.espresso,
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              doneToday ? 'Bugünkü kahvaltın tamam ☕' : 'Bugünün menüsü',
+              style: const TextStyle(
+                fontFamily: AppFonts.serif,
+                fontSize: 22,
+                color: AppColors.paper,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 12),
+            for (final stage in SessionStage.values)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 6),
+                child: Text(
+                  '${stage.emoji}  ${stage.title} · ${_stageDetail(stage, content.wordTheme.key)}',
+                  style: const TextStyle(color: AppColors.foam, fontSize: 14),
+                ),
+              ),
+            const SizedBox(height: 14),
+            Text(
+              doneToday
+                  ? 'İstersen bir tur daha yapabilirsin. Ama telefonu bırakmak da bir seçenek. 🌿'
+                  : 'Telefonunu sessize al, bir fincan hazırla ve başla.',
+              style: const TextStyle(color: AppColors.latte, fontSize: 13),
+            ),
+            const SizedBox(height: 16),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton.icon(
+                key: const Key('start-session'),
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.latte,
+                  foregroundColor: AppColors.espresso,
+                ),
+                icon: const Icon(Icons.play_arrow_rounded),
+                label: Text(doneToday ? 'Bir tur daha' : 'Seansı başlat'),
+                onPressed: () => _chooseLength(context),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static String _stageDetail(SessionStage stage, String theme) => switch (stage) {
+        SessionStage.warmup => 'Sudoku',
+        SessionStage.focus => 'Soru + günün 3 işi',
+        SessionStage.peak => 'Kelime avı: $theme + okuma',
+        SessionStage.cooldown => 'Serbest yazım',
+      };
+
+  Future<void> _chooseLength(BuildContext context) async {
+    final length = await showModalBottomSheet<SessionLength>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: AppColors.paper,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Ne kadar vaktin var?',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+              const SizedBox(height: 12),
+              for (final l in SessionLength.values)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: OutlinedButton(
+                    key: Key('length-${l.name}'),
+                    onPressed: () => Navigator.pop(context, l),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 10),
+                      child: Row(
+                        children: [
+                          Text(
+                            '${l.minutes} dk',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 16,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Text(l.label, style: const TextStyle(color: AppColors.muted)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (length == null || !context.mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => SessionScreen(length: length),
+      ),
+    );
+  }
+}
+
+class _StreakCard extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final stats = context.watch<RoutineProvider>().stats;
+    final week = stats.lastSevenDays();
+    final activeDays = week.where((d) => d.sessions > 0).length;
+    return SectionCard(
+      child: Row(
+        children: [
+          CoffeeCup(fill: activeDays / 7, size: 86),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  stats.currentStreak == 0
+                      ? 'Seri başlamayı bekliyor'
+                      : '${stats.currentStreak} günlük seri 🔥',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Bu hafta $activeDays / 7 sabah',
+                  style: const TextStyle(color: AppColors.muted),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    for (final d in week)
+                      Expanded(
+                        child: Column(
+                          children: [
+                            Container(
+                              height: 10,
+                              margin: const EdgeInsets.symmetric(horizontal: 2),
+                              decoration: BoxDecoration(
+                                color: d.sessions > 0 ? AppColors.sageDark : AppColors.foam,
+                                borderRadius: BorderRadius.circular(5),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              DateFormat('E', 'tr_TR').format(d.day),
+                              style: const TextStyle(fontSize: 10, color: AppColors.muted),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _TasksCard extends StatelessWidget {
+  const _TasksCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final routine = context.watch<RoutineProvider>();
+    final plan = routine.todayPlan;
+    return SectionCard(
+      title: 'Günün 3 işi',
+      trailing: plan.tasks.isEmpty
+          ? null
+          : Text(
+              '${plan.doneCount}/${plan.tasks.length}',
+              style: const TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700),
+            ),
+      child: plan.tasks.isEmpty
+          ? const Text(
+              'Odaklanma aşamasında bugünün en önemli üç işini yazacaksın.',
+              style: TextStyle(color: AppColors.muted),
+            )
+          : Column(
+              children: [
+                for (var i = 0; i < plan.tasks.length; i++)
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: plan.tasks[i].done,
+                    onChanged: (_) => routine.toggleTask(i),
+                    title: Text(
+                      plan.tasks[i].title,
+                      style: TextStyle(
+                        decoration: plan.tasks[i].done ? TextDecoration.lineThrough : null,
+                        color: plan.tasks[i].done ? AppColors.muted : AppColors.ink,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+    );
+  }
+}

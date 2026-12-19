@@ -1,0 +1,118 @@
+import 'package:flutter/foundation.dart';
+import 'package:uuid/uuid.dart';
+
+import '../data/user_data_repository.dart';
+import '../models/book.dart';
+
+/// Kitaplık durumunu yönetir: ekleme, ilerleme güncelleme, silme.
+class LibraryProvider extends ChangeNotifier {
+  LibraryProvider(this._repository);
+
+  final UserDataRepository _repository;
+  List<Book> _books = [];
+  bool _loaded = false;
+
+  bool get loaded => _loaded;
+  List<Book> get books => List.unmodifiable(_books);
+
+  List<Book> byStatus(BookStatus status) =>
+      _books.where((b) => b.status == status).toList()
+        ..sort((a, b) => b.addedAt.compareTo(a.addedAt));
+
+  List<Book> get reading => byStatus(BookStatus.reading);
+
+  Book? byId(String id) {
+    for (final b in _books) {
+      if (b.id == id) return b;
+    }
+    return null;
+  }
+
+  Future<void> load() async {
+    _books = await _repository.loadBooks();
+    _loaded = true;
+    notifyListeners();
+  }
+
+  Future<Book> add({
+    required String title,
+    List<String> authors = const [],
+    int pageCount = 0,
+    String? thumbnailUrl,
+    String? isbn,
+    BookStatus status = BookStatus.reading,
+  }) async {
+    final book = Book(
+      id: const Uuid().v4(),
+      title: title.trim(),
+      authors: authors,
+      pageCount: pageCount,
+      thumbnailUrl: thumbnailUrl,
+      isbn: isbn,
+      status: status,
+      addedAt: DateTime.now(),
+    );
+    _books = [..._books, book];
+    await _persist();
+    return book;
+  }
+
+  /// Bu kitap zaten kitaplıkta mı? (Aynı kitabın iki kez eklenmesini önler.)
+  bool contains({String? isbn, required String title}) => _books.any(
+        (b) =>
+            (isbn != null && b.isbn == isbn) ||
+            b.title.toLowerCase() == title.trim().toLowerCase(),
+      );
+
+  /// Okunan sayfayı günceller ve kaç sayfa ilerlendiğini döndürür.
+  Future<int> updateProgress(String id, int page) async {
+    final book = byId(id);
+    if (book == null) return 0;
+    final maxPage = book.pageCount > 0 ? book.pageCount : page;
+    final newPage = page.clamp(0, maxPage);
+    final diff = newPage - book.currentPage;
+    final finished = book.pageCount > 0 && newPage >= book.pageCount;
+    _replace(book.copyWith(
+      currentPage: newPage,
+      status: finished ? BookStatus.finished : book.status,
+      finishedAt: finished ? DateTime.now() : null,
+    ));
+    await _persist();
+    return diff > 0 ? diff : 0;
+  }
+
+  Future<void> setStatus(String id, BookStatus status) async {
+    final book = byId(id);
+    if (book == null) return;
+    _replace(book.copyWith(
+      status: status,
+      currentPage: status == BookStatus.finished && book.pageCount > 0
+          ? book.pageCount
+          : null,
+      finishedAt: status == BookStatus.finished ? DateTime.now() : null,
+      clearFinishedAt: status != BookStatus.finished,
+    ));
+    await _persist();
+  }
+
+  Future<void> updateDetails(String id, {String? title, int? pageCount}) async {
+    final book = byId(id);
+    if (book == null) return;
+    _replace(book.copyWith(title: title, pageCount: pageCount));
+    await _persist();
+  }
+
+  Future<void> remove(String id) async {
+    _books = _books.where((b) => b.id != id).toList();
+    await _persist();
+  }
+
+  void _replace(Book updated) {
+    _books = [for (final b in _books) b.id == updated.id ? updated : b];
+  }
+
+  Future<void> _persist() async {
+    notifyListeners();
+    await _repository.saveBooks(_books);
+  }
+}
