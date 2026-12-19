@@ -29,21 +29,27 @@ class _SudokuGameState extends State<SudokuGame> {
     _stopwatch.start();
   }
 
+  /// Tuş takımından rakam girişi. Aynı rakama tekrar basmak hücreyi temizler.
   void _input(int digit) {
     final i = _selected;
     if (i == null || _solved || widget.puzzle.isGiven(i)) return;
-    setState(() => _board[i] = _board[i] == digit ? 0 : digit);
+    _set(i, _board[i] == digit ? 0 : digit);
+  }
+
+  /// Seçili hücreye doğru rakamı yazar (silmez).
+  void _hint() {
+    final i = _selected;
+    if (i == null || _solved || widget.puzzle.isGiven(i)) return;
+    _set(i, widget.puzzle.solution[i]);
+  }
+
+  void _set(int i, int value) {
+    setState(() => _board[i] = value);
     if (SudokuGenerator.isSolved(_board)) {
       _stopwatch.stop();
       setState(() => _solved = true);
       widget.onSolved?.call(_stopwatch.elapsed);
     }
-  }
-
-  void _hint() {
-    final i = _selected;
-    if (i == null || _solved || widget.puzzle.isGiven(i)) return;
-    _input(widget.puzzle.solution[i]);
   }
 
   @override
@@ -72,7 +78,8 @@ class _SudokuGameState extends State<SudokuGame> {
                 final value = _board[i];
                 final given = widget.puzzle.isGiven(i);
                 final isSelected = i == _selected;
-                final related = _selected != null &&
+                final related =
+                    _selected != null &&
                     SudokuGenerator.peersOf(_selected!).contains(i);
                 final sameValue = value != 0 && value == selectedValue;
 
@@ -89,11 +96,15 @@ class _SudokuGameState extends State<SudokuGame> {
                       color: bg,
                       border: Border(
                         right: BorderSide(
-                          color: AppColors.espresso.withValues(alpha: c % 3 == 2 ? 0.9 : 0.15),
+                          color: AppColors.espresso.withValues(
+                            alpha: c % 3 == 2 ? 0.9 : 0.15,
+                          ),
                           width: c % 3 == 2 && c != 8 ? 1.5 : 0.5,
                         ),
                         bottom: BorderSide(
-                          color: AppColors.espresso.withValues(alpha: r % 3 == 2 ? 0.9 : 0.15),
+                          color: AppColors.espresso.withValues(
+                            alpha: r % 3 == 2 ? 0.9 : 0.15,
+                          ),
                           width: r % 3 == 2 && r != 8 ? 1.5 : 0.5,
                         ),
                       ),
@@ -104,14 +115,18 @@ class _SudokuGameState extends State<SudokuGame> {
                         : Text(
                             '$value',
                             style: TextStyle(
-                              fontFamily: given ? AppFonts.serif : AppFonts.sans,
+                              fontFamily: given
+                                  ? AppFonts.serif
+                                  : AppFonts.sans,
                               fontSize: 20,
-                              fontWeight: given ? FontWeight.w700 : FontWeight.w600,
+                              fontWeight: given
+                                  ? FontWeight.w700
+                                  : FontWeight.w600,
                               color: conflicts.contains(i)
                                   ? AppColors.error
                                   : given
-                                      ? AppColors.ink
-                                      : AppColors.sageDark,
+                                  ? AppColors.ink
+                                  : AppColors.sageDark,
                             ),
                           ),
                   ),

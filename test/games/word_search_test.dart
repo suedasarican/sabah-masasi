@@ -49,13 +49,34 @@ void main() {
 
   group('lineBetween', () {
     test('yatay, dikey ve çapraz çizgiler', () {
-      expect(WordSearchPuzzle.lineBetween(const GridPos(0, 0), const GridPos(0, 3)).length, 4);
-      expect(WordSearchPuzzle.lineBetween(const GridPos(4, 2), const GridPos(1, 2)).length, 4);
-      expect(WordSearchPuzzle.lineBetween(const GridPos(0, 0), const GridPos(2, 2)).length, 3);
+      expect(
+        WordSearchPuzzle.lineBetween(
+          const GridPos(0, 0),
+          const GridPos(0, 3),
+        ).length,
+        4,
+      );
+      expect(
+        WordSearchPuzzle.lineBetween(
+          const GridPos(4, 2),
+          const GridPos(1, 2),
+        ).length,
+        4,
+      );
+      expect(
+        WordSearchPuzzle.lineBetween(
+          const GridPos(0, 0),
+          const GridPos(2, 2),
+        ).length,
+        3,
+      );
     });
 
     test('düz çizgi olmayan seçim boş döner', () {
-      expect(WordSearchPuzzle.lineBetween(const GridPos(0, 0), const GridPos(1, 3)), isEmpty);
+      expect(
+        WordSearchPuzzle.lineBetween(const GridPos(0, 0), const GridPos(1, 3)),
+        isEmpty,
+      );
     });
   });
 }

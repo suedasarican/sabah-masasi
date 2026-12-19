@@ -35,18 +35,18 @@ class JournalEntry {
       text.trim().isEmpty ? 0 : text.trim().split(RegExp(r'\s+')).length;
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'createdAt': createdAt.toIso8601String(),
-        'text': text,
-        'mood': mood.score,
-        'prompt': prompt,
-      };
+    'id': id,
+    'createdAt': createdAt.toIso8601String(),
+    'text': text,
+    'mood': mood.score,
+    'prompt': prompt,
+  };
 
   factory JournalEntry.fromJson(Map<String, dynamic> json) => JournalEntry(
-        id: json['id'] as String,
-        createdAt: DateTime.parse(json['createdAt'] as String),
-        text: json['text'] as String,
-        mood: Mood.fromScore((json['mood'] as num).toInt()),
-        prompt: json['prompt'] as String?,
-      );
+    id: json['id'] as String,
+    createdAt: DateTime.parse(json['createdAt'] as String),
+    text: json['text'] as String,
+    mood: Mood.fromScore((json['mood'] as num).toInt()),
+    prompt: json['prompt'] as String?,
+  );
 }

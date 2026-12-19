@@ -2,10 +2,8 @@ import 'dart:math';
 
 /// Türkçe büyük harf dönüşümü. Dart'ın toUpperCase() metodu "i" harfini
 /// "I" yapar; Türkçede doğrusu "İ" olduğu için önce özel harfler çevrilir.
-String turkishUpper(String input) => input
-    .replaceAll('i', 'İ')
-    .replaceAll('ı', 'I')
-    .toUpperCase();
+String turkishUpper(String input) =>
+    input.replaceAll('i', 'İ').replaceAll('ı', 'I').toUpperCase();
 
 const turkishAlphabet = 'ABCÇDEFGĞHIİJKLMNOÖPRSŞTUÜVYZ';
 
@@ -58,12 +56,9 @@ class PlacedWord {
   final WordDirection direction;
 
   List<GridPos> get cells => [
-        for (var i = 0; i < word.length; i++)
-          GridPos(
-            start.row + direction.dr * i,
-            start.col + direction.dc * i,
-          ),
-      ];
+    for (var i = 0; i < word.length; i++)
+      GridPos(start.row + direction.dr * i, start.col + direction.dc * i),
+  ];
 
   GridPos get end => cells.last;
 }
@@ -123,13 +118,14 @@ class WordSearchGenerator {
         .toList();
 
     // Uzun kelimeleri önce yerleştirmek başarı oranını artırır.
-    final prepared = words
-        .map(turkishUpper)
-        .map((w) => w.replaceAll(RegExp(r'\s+'), ''))
-        .where((w) => w.length >= 2 && w.length <= size)
-        .toSet()
-        .toList()
-      ..sort((a, b) => b.length.compareTo(a.length));
+    final prepared =
+        words
+            .map(turkishUpper)
+            .map((w) => w.replaceAll(RegExp(r'\s+'), ''))
+            .where((w) => w.length >= 2 && w.length <= size)
+            .toSet()
+            .toList()
+          ..sort((a, b) => b.length.compareTo(a.length));
 
     final placed = <PlacedWord>[];
     for (final word in prepared) {

@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/date_utils.dart';
 import '../../core/theme.dart';
 import '../../models/book.dart';
 import '../../models/journal_entry.dart';
@@ -19,7 +20,10 @@ class ProfileScreen extends StatelessWidget {
     final auth = context.watch<AuthProvider>();
     final user = auth.user;
     final stats = context.watch<RoutineProvider>().stats;
-    final finishedBooks = context.watch<LibraryProvider>().byStatus(BookStatus.finished).length;
+    final finishedBooks = context
+        .watch<LibraryProvider>()
+        .byStatus(BookStatus.finished)
+        .length;
     final mood = stats.averageMood;
 
     return Scaffold(
@@ -34,7 +38,9 @@ class ProfileScreen extends StatelessWidget {
                   radius: 28,
                   backgroundColor: AppColors.latte,
                   child: Text(
-                    user == null || user.name.isEmpty ? '?' : user.name.characters.first.toUpperCase(),
+                    user == null || user.name.isEmpty
+                        ? '?'
+                        : user.name.characters.first.toUpperCase(),
                     style: const TextStyle(
                       fontFamily: AppFonts.serif,
                       fontSize: 24,
@@ -48,12 +54,21 @@ class ProfileScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(user?.name ?? '', style: Theme.of(context).textTheme.titleLarge),
-                      Text(user?.email ?? '', style: const TextStyle(color: AppColors.muted)),
+                      Text(
+                        user?.name ?? '',
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
+                      Text(
+                        user?.email ?? '',
+                        style: const TextStyle(color: AppColors.muted),
+                      ),
                       if (user != null)
                         Text(
                           '${DateFormat('MMMM y', 'tr_TR').format(user.createdAt)} tarihinden beri',
-                          style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 12,
+                          ),
                         ),
                     ],
                   ),
@@ -71,18 +86,56 @@ class ProfileScreen extends StatelessWidget {
             title: 'Toplam',
             child: StatGrid(
               children: [
-                StatTile(icon: Icons.local_cafe_outlined, value: '${stats.totalSessions}', label: 'Sabah seansı'),
-                StatTile(icon: Icons.timer_outlined, value: '${stats.totalMinutes} dk', label: 'Toplam süre'),
-                StatTile(icon: Icons.local_fire_department_outlined, value: '${stats.currentStreak}', label: 'Güncel seri'),
-                StatTile(icon: Icons.emoji_events_outlined, value: '${stats.bestStreak}', label: 'En uzun seri'),
-                StatTile(icon: Icons.grid_3x3, value: '${stats.sudokusSolved}', label: 'Çözülen Sudoku'),
-                StatTile(icon: Icons.search, value: '${stats.wordsFound}', label: 'Bulunan kelime'),
-                StatTile(icon: Icons.menu_book_outlined, value: '${stats.pagesRead}', label: 'Okunan sayfa'),
-                StatTile(icon: Icons.bookmark_added_outlined, value: '$finishedBooks', label: 'Bitirilen kitap'),
-                StatTile(icon: Icons.edit_note, value: '${stats.journalWords}', label: 'Yazılan kelime'),
+                StatTile(
+                  icon: Icons.local_cafe_outlined,
+                  value: '${stats.totalSessions}',
+                  label: 'Sabah seansı',
+                ),
+                StatTile(
+                  icon: Icons.timer_outlined,
+                  value: formatDuration(stats.totalSeconds),
+                  label: 'Toplam süre',
+                ),
+                StatTile(
+                  icon: Icons.local_fire_department_outlined,
+                  value: '${stats.currentStreak}',
+                  label: 'Güncel seri',
+                ),
+                StatTile(
+                  icon: Icons.emoji_events_outlined,
+                  value: '${stats.bestStreak}',
+                  label: 'En uzun seri',
+                ),
+                StatTile(
+                  icon: Icons.grid_3x3,
+                  value: '${stats.sudokusSolved}',
+                  label: 'Çözülen Sudoku',
+                ),
+                StatTile(
+                  icon: Icons.search,
+                  value: '${stats.wordsFound}',
+                  label: 'Bulunan kelime',
+                ),
+                StatTile(
+                  icon: Icons.menu_book_outlined,
+                  value: '${stats.pagesRead}',
+                  label: 'Okunan sayfa',
+                ),
+                StatTile(
+                  icon: Icons.bookmark_added_outlined,
+                  value: '$finishedBooks',
+                  label: 'Bitirilen kitap',
+                ),
+                StatTile(
+                  icon: Icons.edit_note,
+                  value: '${stats.journalWords}',
+                  label: 'Yazılan kelime',
+                ),
                 StatTile(
                   icon: Icons.mood,
-                  value: mood == null ? '—' : Mood.fromScore(mood.round()).emoji,
+                  value: mood == null
+                      ? '—'
+                      : Mood.fromScore(mood.round()).emoji,
                   label: 'Ortalama ruh hâli',
                 ),
               ],
@@ -95,7 +148,19 @@ class ProfileScreen extends StatelessWidget {
             icon: const Icon(Icons.logout),
             label: const Text('Çıkış yap'),
           ),
-          const SizedBox(height: 12),
+          TextButton(
+            key: const Key('delete-account'),
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            onPressed: () => showDialog<void>(
+              context: context,
+              builder: (_) => ChangeNotifierProvider.value(
+                value: context.read<AuthProvider>(),
+                child: const _DeleteAccountDialog(),
+              ),
+            ),
+            child: const Text('Hesabı sil'),
+          ),
+          const SizedBox(height: 4),
           const Text(
             'Sabah Masası v1.0 · Verilerin bu cihazda saklanır.',
             textAlign: TextAlign.center,
@@ -107,7 +172,7 @@ class ProfileScreen extends StatelessWidget {
   }
 }
 
-/// Basit çubuk grafik: son 7 günün seans dakikaları.
+/// Basit çubuk grafik: son 7 günün seans dakikaları (çubuk üstündeki sayı).
 class _WeekChart extends StatelessWidget {
   const _WeekChart({required this.days});
 
@@ -129,22 +194,34 @@ class _WeekChart extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.end,
                   children: [
                     Text(
-                      d.minutes == 0 ? '' : '${d.minutes}',
-                      style: const TextStyle(fontSize: 11, color: AppColors.muted),
+                      d.sessions == 0
+                          ? ''
+                          : (d.minutes == 0 ? '<1' : '${d.minutes}'),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.muted,
+                      ),
                     ),
                     const SizedBox(height: 4),
                     AnimatedContainer(
                       duration: const Duration(milliseconds: 400),
-                      height: d.sessions == 0 ? 4 : 10 + 84 * (max == 0 ? 0 : d.minutes / max),
+                      height: d.sessions == 0
+                          ? 4
+                          : 10 + 84 * (max == 0 ? 0 : d.minutes / max),
                       decoration: BoxDecoration(
-                        color: d.sessions > 0 ? AppColors.coffee : AppColors.foam,
+                        color: d.sessions > 0
+                            ? AppColors.coffee
+                            : AppColors.foam,
                         borderRadius: BorderRadius.circular(6),
                       ),
                     ),
                     const SizedBox(height: 6),
                     Text(
                       DateFormat('E', 'tr_TR').format(d.day),
-                      style: const TextStyle(fontSize: 11, color: AppColors.muted),
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: AppColors.muted,
+                      ),
                     ),
                   ],
                 ),
@@ -152,6 +229,87 @@ class _WeekChart extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Hesap silme onayı: geri alınamaz olduğu için şifre yeniden istenir.
+class _DeleteAccountDialog extends StatefulWidget {
+  const _DeleteAccountDialog();
+
+  @override
+  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
+  final _password = TextEditingController();
+  String? _error;
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _delete() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final auth = context.read<AuthProvider>();
+    final navigator = Navigator.of(context);
+    final error = await auth.deleteAccount(_password.text);
+    if (error == null) {
+      navigator.pop();
+      return;
+    }
+    if (mounted) {
+      setState(() {
+        _busy = false;
+        _error = error;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Hesap silinsin mi?'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Kitaplığın, günlüğün, planların ve seans geçmişin kalıcı olarak '
+            'silinir. Bu işlem geri alınamaz.',
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            key: const Key('delete-password'),
+            controller: _password,
+            obscureText: true,
+            autofocus: true,
+            decoration: InputDecoration(
+              labelText: 'Onay için şifren',
+              errorText: _error,
+            ),
+            onSubmitted: (_) => _busy ? null : _delete(),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.pop(context),
+          child: const Text('Vazgeç'),
+        ),
+        TextButton(
+          key: const Key('delete-confirm'),
+          style: TextButton.styleFrom(foregroundColor: AppColors.error),
+          onPressed: _busy ? null : _delete,
+          child: const Text('Kalıcı olarak sil'),
+        ),
+      ],
     );
   }
 }

@@ -13,7 +13,11 @@ import 'book_search_screen.dart';
 class LibraryScreen extends StatelessWidget {
   const LibraryScreen({super.key});
 
-  static const _tabs = [BookStatus.reading, BookStatus.toRead, BookStatus.finished];
+  static const _tabs = [
+    BookStatus.reading,
+    BookStatus.toRead,
+    BookStatus.finished,
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -38,9 +42,9 @@ class LibraryScreen extends StatelessWidget {
           key: const Key('add-book'),
           backgroundColor: AppColors.espresso,
           foregroundColor: AppColors.paper,
-          onPressed: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const BookSearchScreen()),
-          ),
+          onPressed: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => const BookSearchScreen())),
           icon: const Icon(Icons.add),
           label: const Text('Kitap ekle'),
         ),
@@ -48,7 +52,8 @@ class LibraryScreen extends StatelessWidget {
             ? const Center(child: CircularProgressIndicator())
             : TabBarView(
                 children: [
-                  for (final s in _tabs) _BookList(books: library.byStatus(s), status: s),
+                  for (final s in _tabs)
+                    _BookList(books: library.byStatus(s), status: s),
                 ],
               ),
       ),
@@ -115,14 +120,20 @@ class _BookTile extends StatelessWidget {
                       book.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       book.authorLine,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: AppColors.muted, fontSize: 13),
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 13,
+                      ),
                     ),
                     const SizedBox(height: 10),
                     if (book.pageCount > 0) ...[
@@ -138,12 +149,20 @@ class _BookTile extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         '${book.currentPage} / ${book.pageCount} sayfa · %${(book.progress * 100).round()}',
-                        style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 12,
+                        ),
                       ),
                     ] else
                       Text(
-                        book.currentPage > 0 ? '${book.currentPage}. sayfa' : 'Sayfa bilgisi yok',
-                        style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                        book.currentPage > 0
+                            ? '${book.currentPage}. sayfa'
+                            : 'Sayfa bilgisi yok',
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 12,
+                        ),
                       ),
                   ],
                 ),

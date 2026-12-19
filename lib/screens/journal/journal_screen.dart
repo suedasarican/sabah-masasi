@@ -17,20 +17,20 @@ class JournalScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Günlük')),
       floatingActionButton: FloatingActionButton(
-          heroTag: 'journal-fab',
+        heroTag: 'journal-fab',
         tooltip: 'Yeni sayfa',
         backgroundColor: AppColors.espresso,
         foregroundColor: AppColors.paper,
-        onPressed: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const _NewEntryScreen()),
-        ),
+        onPressed: () => Navigator.of(context)
+            .push(MaterialPageRoute(builder: (_) => const _NewEntryScreen())),
         child: const Icon(Icons.edit),
       ),
       body: entries.isEmpty
           ? const EmptyState(
               emoji: '🌿',
               title: 'Günlüğün henüz boş',
-              message: 'Sabah seansının Soğuma aşamasında yazdıkların burada birikir. '
+              message:
+                  'Sabah seansının Soğuma aşamasında yazdıkların burada birikir. '
                   'İstersen şimdi de bir sayfa yazabilirsin.',
             )
           : ListView.separated(
@@ -67,13 +67,19 @@ class _EntryCard extends StatelessWidget {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      DateFormat('d MMMM y, EEEE', 'tr_TR').format(entry.createdAt),
+                      DateFormat(
+                        'd MMMM y, EEEE',
+                        'tr_TR',
+                      ).format(entry.createdAt),
                       style: const TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
                   Text(
                     '${entry.wordCount} kelime',
-                    style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 12,
+                    ),
                   ),
                 ],
               ),
@@ -113,8 +119,14 @@ class _EntryDetailScreen extends StatelessWidget {
                   title: const Text('Bu sayfa silinsin mi?'),
                   content: const Text('Silinen sayfa geri getirilemez.'),
                   actions: [
-                    TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Vazgeç')),
-                    TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Sil')),
+                    TextButton(
+                      onPressed: () => Navigator.pop(context, false),
+                      child: const Text('Vazgeç'),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.pop(context, true),
+                      child: const Text('Sil'),
+                    ),
                   ],
                 ),
               );
@@ -138,13 +150,20 @@ class _EntryDetailScreen extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               entry.prompt!,
-              style: const TextStyle(fontFamily: AppFonts.serif, fontStyle: FontStyle.italic),
+              style: const TextStyle(
+                fontFamily: AppFonts.serif,
+                fontStyle: FontStyle.italic,
+              ),
             ),
           ],
           const SizedBox(height: 16),
           SelectableText(
             entry.text,
-            style: const TextStyle(fontFamily: AppFonts.serif, fontSize: 17, height: 1.7),
+            style: const TextStyle(
+              fontFamily: AppFonts.serif,
+              fontSize: 17,
+              height: 1.7,
+            ),
           ),
         ],
       ),
@@ -162,6 +181,14 @@ class _NewEntryScreen extends StatefulWidget {
 class _NewEntryScreenState extends State<_NewEntryScreen> {
   final _text = TextEditingController();
   Mood _mood = Mood.ok;
+  bool _saved = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // canPop metne bağlı olduğu için yazdıkça yeniden çizilir.
+    _text.addListener(() => setState(() {}));
+  }
 
   @override
   void dispose() {
@@ -175,41 +202,79 @@ class _NewEntryScreenState extends State<_NewEntryScreen> {
       return;
     }
     await context.read<JournalProvider>().add(text: _text.text, mood: _mood);
+    _saved = true;
     if (mounted) Navigator.pop(context);
+  }
+
+  Future<void> _confirmDiscard() async {
+    final discard = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Sayfa kaydedilmedi'),
+        content: const Text('Yazdıkların silinecek. Çıkmak istiyor musun?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Yazmaya devam'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Sil ve çık'),
+          ),
+        ],
+      ),
+    );
+    if (discard == true && mounted) {
+      _saved = true;
+      Navigator.pop(context);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Yeni sayfa'),
-        actions: [TextButton(onPressed: _save, child: const Text('Kaydet'))],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          Wrap(
-            spacing: 8,
-            children: [
-              for (final m in Mood.values)
-                ChoiceChip(
-                  label: Text('${m.emoji} ${m.label}'),
-                  selected: _mood == m,
-                  onSelected: (_) => setState(() => _mood = m),
-                ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _text,
-            autofocus: true,
-            minLines: 12,
-            maxLines: null,
-            textCapitalization: TextCapitalization.sentences,
-            style: const TextStyle(fontFamily: AppFonts.serif, fontSize: 16, height: 1.6),
-            decoration: const InputDecoration(hintText: 'Aklından geçenleri yaz…'),
-          ),
-        ],
+    // Yazılmış ama kaydedilmemiş bir sayfa yanlışlıkla kaybolmasın.
+    return PopScope(
+      canPop: _saved || _text.text.trim().isEmpty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _confirmDiscard();
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('Yeni sayfa'),
+          actions: [TextButton(onPressed: _save, child: const Text('Kaydet'))],
+        ),
+        body: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            Wrap(
+              spacing: 8,
+              children: [
+                for (final m in Mood.values)
+                  ChoiceChip(
+                    label: Text('${m.emoji} ${m.label}'),
+                    selected: _mood == m,
+                    onSelected: (_) => setState(() => _mood = m),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _text,
+              autofocus: true,
+              minLines: 12,
+              maxLines: null,
+              textCapitalization: TextCapitalization.sentences,
+              style: const TextStyle(
+                fontFamily: AppFonts.serif,
+                fontSize: 16,
+                height: 1.6,
+              ),
+              decoration: const InputDecoration(
+                hintText: 'Aklından geçenleri yaz…',
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

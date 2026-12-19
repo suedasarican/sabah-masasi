@@ -33,6 +33,9 @@ class _BookDetailState extends State<_BookDetail> {
   final _page = TextEditingController();
   final _pageCount = TextEditingController();
 
+  /// Kaydırıcı sürüklenirken gösterilen değer; parmak kalkınca kaydedilir.
+  double? _dragPage;
+
   @override
   void dispose() {
     _page.dispose();
@@ -47,14 +50,21 @@ class _BookDetailState extends State<_BookDetail> {
         title: const Text('Kitap silinsin mi?'),
         content: Text('"${book.title}" kitaplığından kaldırılacak.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Vazgeç')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Sil')),
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Vazgeç'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Sil'),
+          ),
         ],
       ),
     );
     if (ok == true && mounted) {
+      final library = context.read<LibraryProvider>();
       Navigator.pop(context);
-      await context.read<LibraryProvider>().remove(book.id);
+      await library.remove(book.id);
     }
   }
 
@@ -65,7 +75,12 @@ class _BookDetailState extends State<_BookDetail> {
     if (book == null) return const SizedBox.shrink();
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.viewInsetsOf(context).bottom),
+      padding: EdgeInsets.fromLTRB(
+        20,
+        0,
+        20,
+        20 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
       child: SingleChildScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -79,14 +94,23 @@ class _BookDetailState extends State<_BookDetail> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(book.title, style: Theme.of(context).textTheme.titleLarge),
+                      Text(
+                        book.title,
+                        style: Theme.of(context).textTheme.titleLarge,
+                      ),
                       const SizedBox(height: 4),
-                      Text(book.authorLine, style: const TextStyle(color: AppColors.muted)),
+                      Text(
+                        book.authorLine,
+                        style: const TextStyle(color: AppColors.muted),
+                      ),
                       const SizedBox(height: 8),
                       Text(
                         'Eklendi: ${DateFormat('d MMM y', 'tr_TR').format(book.addedAt)}'
                         '${book.finishedAt != null ? '\nBitirildi: ${DateFormat('d MMM y', 'tr_TR').format(book.finishedAt!)}' : ''}',
-                        style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 12,
+                        ),
                       ),
                     ],
                   ),
@@ -96,7 +120,8 @@ class _BookDetailState extends State<_BookDetail> {
             const SizedBox(height: 20),
             SegmentedButton<BookStatus>(
               segments: [
-                for (final s in BookStatus.values) ButtonSegment(value: s, label: Text(s.label)),
+                for (final s in BookStatus.values)
+                  ButtonSegment(value: s, label: Text(s.label)),
               ],
               selected: {book.status},
               onSelectionChanged: (s) => library.setStatus(book.id, s.first),
@@ -104,16 +129,23 @@ class _BookDetailState extends State<_BookDetail> {
             const SizedBox(height: 20),
             if (book.pageCount > 0) ...[
               Text(
-                '${book.currentPage} / ${book.pageCount} sayfa',
+                '${_dragPage?.round() ?? book.currentPage} / ${book.pageCount} sayfa',
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
               Slider(
-                value: book.currentPage.toDouble().clamp(0, book.pageCount.toDouble()),
+                value: (_dragPage ?? book.currentPage.toDouble()).clamp(
+                  0,
+                  book.pageCount.toDouble(),
+                ),
                 max: book.pageCount.toDouble(),
                 divisions: book.pageCount,
-                label: '${book.currentPage}',
+                label: '${_dragPage?.round() ?? book.currentPage}',
                 activeColor: AppColors.sageDark,
-                onChanged: (v) => library.updateProgress(book.id, v.round()),
+                onChanged: (v) => setState(() => _dragPage = v),
+                onChangeEnd: (v) async {
+                  await library.updateProgress(book.id, v.round());
+                  if (mounted) setState(() => _dragPage = null);
+                },
               ),
             ] else ...[
               const Text(
@@ -127,14 +159,18 @@ class _BookDetailState extends State<_BookDetail> {
                     child: TextField(
                       controller: _pageCount,
                       keyboardType: TextInputType.number,
-                      decoration: const InputDecoration(labelText: 'Toplam sayfa'),
+                      decoration: const InputDecoration(
+                        labelText: 'Toplam sayfa',
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
                   FilledButton(
                     onPressed: () {
                       final n = int.tryParse(_pageCount.text.trim());
-                      if (n != null && n > 0) library.updateDetails(book.id, pageCount: n);
+                      if (n != null && n > 0) {
+                        library.updateDetails(book.id, pageCount: n);
+                      }
                     },
                     child: const Text('Kaydet'),
                   ),
@@ -148,7 +184,9 @@ class _BookDetailState extends State<_BookDetail> {
                   child: TextField(
                     controller: _page,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(labelText: 'Kaldığın sayfa'),
+                    decoration: const InputDecoration(
+                      labelText: 'Kaldığın sayfa',
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),

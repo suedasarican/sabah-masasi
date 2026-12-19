@@ -46,9 +46,19 @@ class _CupPainter extends CustomPainter {
       ..moveTo(cupLeft, cupTop)
       ..lineTo(cupRight, cupTop)
       ..lineTo(cupRight - w * 0.05, cupBottom - h * 0.06)
-      ..quadraticBezierTo(cupRight - w * 0.07, cupBottom, cupRight - w * 0.16, cupBottom)
+      ..quadraticBezierTo(
+        cupRight - w * 0.07,
+        cupBottom,
+        cupRight - w * 0.16,
+        cupBottom,
+      )
       ..lineTo(cupLeft + w * 0.16, cupBottom)
-      ..quadraticBezierTo(cupLeft + w * 0.07, cupBottom, cupLeft + w * 0.05, cupBottom - h * 0.06)
+      ..quadraticBezierTo(
+        cupLeft + w * 0.07,
+        cupBottom,
+        cupLeft + w * 0.05,
+        cupBottom - h * 0.06,
+      )
       ..close();
 
     // Tabak

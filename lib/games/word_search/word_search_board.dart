@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme.dart';
@@ -6,11 +7,7 @@ import 'word_search.dart';
 /// Oynanabilir kelime avı. Kelimenin ilk harfine, sonra son harfine dokunarak
 /// ya da parmağını harflerin üzerinde sürükleyerek kelime seçilir.
 class WordSearchGame extends StatefulWidget {
-  const WordSearchGame({
-    super.key,
-    required this.puzzle,
-    this.onProgress,
-  });
+  const WordSearchGame({super.key, required this.puzzle, this.onProgress});
 
   final WordSearchPuzzle puzzle;
   final void Function(int found, int total)? onProgress;
@@ -22,37 +19,31 @@ class WordSearchGame extends StatefulWidget {
 class _WordSearchGameState extends State<WordSearchGame> {
   final Set<String> _found = {};
   final Set<GridPos> _foundCells = {};
-  GridPos? _anchor;
+
+  /// İki dokunuşla seçimde ilk dokunulan harf.
+  GridPos? _tapAnchor;
+
+  /// Sürükleme sırasında başlangıç ve bitiş hücreleri.
+  GridPos? _dragStart;
   GridPos? _dragEnd;
-  final _gridKey = GlobalKey();
 
   WordSearchPuzzle get _p => widget.puzzle;
 
-  List<GridPos> get _preview => _anchor == null || _dragEnd == null
-      ? (_anchor == null ? const [] : [_anchor!])
-      : WordSearchPuzzle.lineBetween(_anchor!, _dragEnd!);
+  Set<GridPos> get _preview {
+    final start = _dragStart, end = _dragEnd;
+    if (start != null && end != null && start != end) {
+      return WordSearchPuzzle.lineBetween(start, end).toSet();
+    }
+    return {?_tapAnchor, ?start};
+  }
 
   void _tryMatch(GridPos a, GridPos b) {
     final word = _p.match(a, b);
     if (word != null && !_found.contains(word.word)) {
-      setState(() {
-        _found.add(word.word);
-        _foundCells.addAll(word.cells);
-      });
+      _found.add(word.word);
+      _foundCells.addAll(word.cells);
       widget.onProgress?.call(_found.length, _p.words.length);
     }
-  }
-
-  void _onTap(GridPos pos) {
-    if (_anchor == null) {
-      setState(() => _anchor = pos);
-      return;
-    }
-    _tryMatch(_anchor!, pos);
-    setState(() {
-      _anchor = null;
-      _dragEnd = null;
-    });
   }
 
   GridPos? _posFromOffset(Offset local, double cell) {
@@ -61,40 +52,69 @@ class _WordSearchGameState extends State<WordSearchGame> {
     return GridPos(r, c);
   }
 
+  void _onEnd() {
+    final start = _dragStart, end = _dragEnd;
+    setState(() {
+      if (start != null && end != null && start != end) {
+        // Sürükleyerek seçim.
+        _tryMatch(start, end);
+        _tapAnchor = null;
+      } else if (start != null) {
+        // Dokunma: ilk dokunuş başlangıcı, ikincisi bitişi belirler.
+        final anchor = _tapAnchor;
+        if (anchor == null) {
+          _tapAnchor = start;
+        } else {
+          _tryMatch(anchor, start);
+          _tapAnchor = null;
+        }
+      }
+      _dragStart = null;
+      _dragEnd = null;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
-    final preview = _preview.toSet();
+    final preview = _preview;
     return Column(
       children: [
         LayoutBuilder(
           builder: (context, constraints) {
             final side = constraints.maxWidth;
             final cell = side / _p.size;
-            return GestureDetector(
-              key: _gridKey,
-              onTapUp: (d) {
-                final pos = _posFromOffset(d.localPosition, cell);
-                if (pos != null) _onTap(pos);
-              },
-              onPanStart: (d) {
-                final pos = _posFromOffset(d.localPosition, cell);
-                setState(() {
-                  _anchor = pos;
-                  _dragEnd = pos;
-                });
-              },
-              onPanUpdate: (d) {
-                final pos = _posFromOffset(d.localPosition, cell);
-                if (pos != null && pos != _dragEnd) setState(() => _dragEnd = pos);
-              },
-              onPanEnd: (_) {
-                if (_anchor != null && _dragEnd != null && _anchor != _dragEnd) {
-                  _tryMatch(_anchor!, _dragEnd!);
-                }
-                setState(() {
-                  _anchor = null;
-                  _dragEnd = null;
-                });
+            // Izgara, kaydırılabilir seans ekranının içinde durur. Dokunuş
+            // ızgarada başlarsa hareketi hemen sahiplenen bir tanıyıcı
+            // kullanılır; aksi hâlde dikey sürükleme sayfayı kaydırır ve
+            // dikey kelimeler parmakla seçilemez.
+            return RawGestureDetector(
+              key: const Key('word-search-grid'),
+              gestures: {
+                _EagerPanRecognizer:
+                    GestureRecognizerFactoryWithHandlers<_EagerPanRecognizer>(
+                      _EagerPanRecognizer.new,
+                      (r) => r
+                        ..onStart = (d) {
+                          final pos = _posFromOffset(d.localPosition, cell);
+                          setState(() {
+                            _dragStart = pos;
+                            _dragEnd = pos;
+                          });
+                        }
+                        ..onUpdate = (d) {
+                          final pos = _posFromOffset(d.localPosition, cell);
+                          if (pos != null && pos != _dragEnd) {
+                            setState(() => _dragEnd = pos);
+                          }
+                        }
+                        ..onEnd = (_) {
+                          _onEnd();
+                        }
+                        ..onCancel = () => setState(() {
+                          _dragStart = null;
+                          _dragEnd = null;
+                        }),
+                    ),
               },
               child: Container(
                 width: side,
@@ -140,11 +160,17 @@ class _WordSearchGameState extends State<WordSearchGame> {
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
                     letterSpacing: 1,
-                    decoration: _found.contains(w.word) ? TextDecoration.lineThrough : null,
-                    color: _found.contains(w.word) ? AppColors.muted : AppColors.ink,
+                    decoration: _found.contains(w.word)
+                        ? TextDecoration.lineThrough
+                        : null,
+                    color: _found.contains(w.word)
+                        ? AppColors.muted
+                        : AppColors.ink,
                   ),
                 ),
-                backgroundColor: _found.contains(w.word) ? AppColors.sageLight : AppColors.paper,
+                backgroundColor: _found.contains(w.word)
+                    ? AppColors.sageLight
+                    : AppColors.paper,
               ),
           ],
         ),
@@ -185,8 +211,8 @@ class _LetterCell extends StatelessWidget {
         color: selected
             ? AppColors.latte
             : found
-                ? AppColors.sageLight
-                : Colors.transparent,
+            ? AppColors.sageLight
+            : Colors.transparent,
         borderRadius: BorderRadius.circular(6),
       ),
       alignment: Alignment.center,
@@ -199,5 +225,17 @@ class _LetterCell extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Dokunuşu beklemeden kabul eden sürükleme tanıyıcısı. Böylece ızgara
+/// üzerindeki hareket, dıştaki kaydırma alanına kaptırılmaz.
+class _EagerPanRecognizer extends PanGestureRecognizer {
+  _EagerPanRecognizer();
+
+  @override
+  void addAllowedPointer(PointerDownEvent event) {
+    super.addAllowedPointer(event);
+    resolve(GestureDisposition.accepted);
   }
 }

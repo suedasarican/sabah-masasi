@@ -11,9 +11,9 @@ class PlanTask {
   Map<String, dynamic> toJson() => {'title': title, 'done': done};
 
   factory PlanTask.fromJson(Map<String, dynamic> json) => PlanTask(
-        title: json['title'] as String,
-        done: json['done'] as bool? ?? false,
-      );
+    title: json['title'] as String,
+    done: json['done'] as bool? ?? false,
+  );
 }
 
 /// Odaklanma aşamasında oluşturulan günlük plan: günün sorusu, cevabı
@@ -37,25 +37,25 @@ class DailyPlan {
   int get doneCount => tasks.where((t) => t.done).length;
 
   DailyPlan copyWith({String? answer, List<PlanTask>? tasks}) => DailyPlan(
-        day: day,
-        question: question,
-        answer: answer ?? this.answer,
-        tasks: tasks ?? this.tasks,
-      );
+    day: day,
+    question: question,
+    answer: answer ?? this.answer,
+    tasks: tasks ?? this.tasks,
+  );
 
   Map<String, dynamic> toJson() => {
-        'day': day,
-        'question': question,
-        'answer': answer,
-        'tasks': tasks.map((t) => t.toJson()).toList(),
-      };
+    'day': day,
+    'question': question,
+    'answer': answer,
+    'tasks': tasks.map((t) => t.toJson()).toList(),
+  };
 
   factory DailyPlan.fromJson(Map<String, dynamic> json) => DailyPlan(
-        day: json['day'] as String,
-        question: json['question'] as String,
-        answer: json['answer'] as String? ?? '',
-        tasks: (json['tasks'] as List? ?? const [])
-            .map((e) => PlanTask.fromJson(Map<String, dynamic>.from(e as Map)))
-            .toList(),
-      );
+    day: json['day'] as String,
+    question: json['question'] as String,
+    answer: json['answer'] as String? ?? '',
+    tasks: (json['tasks'] as List? ?? const [])
+        .map((e) => PlanTask.fromJson(Map<String, dynamic>.from(e as Map)))
+        .toList(),
+  );
 }

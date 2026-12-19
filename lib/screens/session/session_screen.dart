@@ -24,7 +24,11 @@ class StageHooks {
 
 /// Sabah seansı: dört aşama, sakin ve dikkat dağıtmayan tam ekran akış.
 class SessionScreen extends StatefulWidget {
-  const SessionScreen({super.key, required this.length, this.autoStartTimer = true});
+  const SessionScreen({
+    super.key,
+    required this.length,
+    this.autoStartTimer = true,
+  });
 
   final SessionLength length;
 
@@ -60,7 +64,8 @@ class _SessionScreenState extends State<SessionScreen> {
       SessionLength.medium => SudokuDifficulty.medium,
       SessionLength.long => SudokuDifficulty.hard,
     };
-    _sudoku = SudokuGenerator(Random(seed + difficulty.index)).generate(difficulty);
+    _sudoku = SudokuGenerator(Random(seed + difficulty.index))
+        .generate(difficulty);
 
     final theme = routine.todayContent.wordTheme;
     _themeName = theme.key;
@@ -69,7 +74,9 @@ class _SessionScreenState extends State<SessionScreen> {
       SessionLength.medium => 8,
       SessionLength.long => 10,
     };
-    final words = (List.of(theme.value)..shuffle(Random(seed))).take(wordCount).toList();
+    final words = (List.of(
+      theme.value,
+    )..shuffle(Random(seed))).take(wordCount).toList();
     _wordSearch = WordSearchGenerator(Random(seed)).generate(
       words,
       size: widget.length == SessionLength.short ? 9 : 10,
@@ -83,12 +90,18 @@ class _SessionScreenState extends State<SessionScreen> {
     super.dispose();
   }
 
+  /// Açık aşamanın verisini (plan, kitap ilerlemesi, günlük) kaydeder.
+  Future<void> _saveCurrentStage() async {
+    final save = _hooks.onLeave;
+    _hooks.onLeave = null;
+    await save?.call();
+  }
+
   Future<void> _next() async {
     if (_saving) return;
     setState(() => _saving = true);
     try {
-      await _hooks.onLeave?.call();
-      _hooks.onLeave = null;
+      await _saveCurrentStage();
       if (_controller.isLastStage) {
         await _finish();
       } else {
@@ -114,7 +127,8 @@ class _SessionScreenState extends State<SessionScreen> {
       builder: (context) => AlertDialog(
         title: const Text('Seanstan çıkılsın mı?'),
         content: const Text(
-          'Bu seans kaydedilmeyecek. Yazdıkların ve planın kayıtlı kalır.',
+          'Bu seans seriye ve istatistiklere sayılmaz. '
+          'Yazdıkların, günün planı ve okuduğun sayfa kaydedilir.',
         ),
         actions: [
           TextButton(
@@ -139,7 +153,9 @@ class _SessionScreenState extends State<SessionScreen> {
         canPop: false,
         onPopInvokedWithResult: (didPop, _) async {
           if (didPop) return;
-          if (await _confirmExit() && context.mounted) Navigator.of(context).pop();
+          if (!await _confirmExit() || !context.mounted) return;
+          await _saveCurrentStage();
+          if (context.mounted) Navigator.of(context).pop();
         },
         child: Scaffold(
           body: SafeArea(
@@ -155,10 +171,10 @@ class _SessionScreenState extends State<SessionScreen> {
                         SessionStage.warmup => WarmupStage(puzzle: _sudoku),
                         SessionStage.focus => FocusStage(hooks: _hooks),
                         SessionStage.peak => PeakStage(
-                            hooks: _hooks,
-                            puzzle: _wordSearch,
-                            themeName: _themeName,
-                          ),
+                          hooks: _hooks,
+                          puzzle: _wordSearch,
+                          themeName: _themeName,
+                        ),
                         SessionStage.cooldown => CooldownStage(hooks: _hooks),
                       },
                     ),

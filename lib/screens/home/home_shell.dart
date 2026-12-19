@@ -1,4 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../../state/routine_provider.dart';
 
 import '../journal/journal_screen.dart';
 import '../library/library_screen.dart';
@@ -13,8 +16,29 @@ class HomeShell extends StatefulWidget {
   State<HomeShell> createState() => _HomeShellState();
 }
 
-class _HomeShellState extends State<HomeShell> {
+class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Uygulama arka plandan dönünce gün değişmiş olabilir (ör. dün akşam
+  /// açık bırakılan uygulama sabah açılır): bugünün planını ve menüsünü yenile.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      context.read<RoutineProvider>().refreshIfNewDay();
+    }
+  }
 
   static const _pages = [
     TodayScreen(),

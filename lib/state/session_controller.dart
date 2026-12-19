@@ -15,8 +15,8 @@ class SessionController extends ChangeNotifier {
     required this.length,
     DateTime Function()? clock,
     bool autoStartTimer = true,
-  })  : _clock = clock ?? DateTime.now,
-        _autoStart = autoStartTimer {
+  }) : _clock = clock ?? DateTime.now,
+       _autoStart = autoStartTimer {
     startedAt = _clock();
     _resetStageTimer();
   }
@@ -76,18 +76,18 @@ class SessionController extends ChangeNotifier {
   }
 
   SessionRecord buildRecord() => SessionRecord(
-        id: const Uuid().v4(),
-        startedAt: startedAt,
-        finishedAt: _clock(),
-        length: length,
-        sudokuSolved: sudokuSolved,
-        sudokuSeconds: sudokuSeconds,
-        wordsFound: wordsFound,
-        wordsTotal: wordsTotal,
-        pagesRead: pagesRead,
-        journalWords: journalWords,
-        moodScore: moodScore,
-      );
+    id: const Uuid().v4(),
+    startedAt: startedAt,
+    finishedAt: _clock(),
+    length: length,
+    sudokuSolved: sudokuSolved,
+    sudokuSeconds: sudokuSeconds,
+    wordsFound: wordsFound,
+    wordsTotal: wordsTotal,
+    pagesRead: pagesRead,
+    journalWords: journalWords,
+    moodScore: moodScore,
+  );
 
   void _resetStageTimer() {
     _secondsLeft = length.secondsFor(stage);

@@ -11,13 +11,14 @@ import '../models/session.dart';
 /// tamamlanan seansların geçmişi.
 class RoutineProvider extends ChangeNotifier {
   RoutineProvider(this._repository, {DateTime Function()? clock})
-      : _clock = clock ?? DateTime.now;
+    : _clock = clock ?? DateTime.now;
 
   final UserDataRepository _repository;
   final DateTime Function() _clock;
 
   List<SessionRecord> _sessions = [];
   DailyPlan? _todayPlan;
+  String? _loadedDay;
   bool _loaded = false;
 
   bool get loaded => _loaded;
@@ -27,20 +28,40 @@ class RoutineProvider extends ChangeNotifier {
   DailyContent get todayContent => DailyContent(dateOnly(now));
 
   /// Bugünün planı; henüz kaydedilmediyse günün sorusuyla boş bir plan.
-  DailyPlan get todayPlan =>
-      _todayPlan ?? DailyPlan(day: dayKey(now), question: todayContent.question);
+  /// Uygulama gece yarısını geçerek açık kalırsa dünün planı gösterilmez.
+  DailyPlan get todayPlan {
+    final today = dayKey(now);
+    final plan = _todayPlan;
+    if (plan != null && plan.day == today) return plan;
+    return DailyPlan(day: today, question: todayContent.question);
+  }
 
   Future<void> load() async {
     _sessions = await _repository.loadSessions();
-    _todayPlan = await _repository.loadPlan(dayKey(now));
+    _loadedDay = dayKey(now);
+    _todayPlan = await _repository.loadPlan(_loadedDay!);
     _loaded = true;
     notifyListeners();
   }
 
-  Future<void> savePlan({required String answer, required List<String> taskTitles}) async {
+  /// Uygulama ön plana döndüğünde çağrılır: gün değiştiyse yeni günün
+  /// planını yükler ve ekranları (selamlama, seri, menü) yeniler.
+  Future<void> refreshIfNewDay() async {
+    final today = dayKey(now);
+    if (!_loaded || _loadedDay == today) return;
+    _loadedDay = today;
+    _todayPlan = await _repository.loadPlan(today);
+    notifyListeners();
+  }
+
+  Future<void> savePlan({
+    required String answer,
+    required List<String> taskTitles,
+  }) async {
     final existing = todayPlan.tasks;
     final tasks = <PlanTask>[];
-    for (final title in taskTitles.map((t) => t.trim()).where((t) => t.isNotEmpty)) {
+    for (final title
+        in taskTitles.map((t) => t.trim()).where((t) => t.isNotEmpty)) {
       // Önceden işaretlenmiş işler işaretli kalsın.
       final old = existing.where((t) => t.title == title);
       tasks.add(old.isEmpty ? PlanTask(title: title) : old.first);

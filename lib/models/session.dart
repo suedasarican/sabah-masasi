@@ -69,35 +69,37 @@ class SessionRecord {
   final int journalWords;
   final int? moodScore;
 
+  /// Seansta gerçekten geçen süre (saniye).
+  int get activeSeconds => finishedAt.difference(startedAt).inSeconds;
+
   /// Seansta gerçekten geçen dakika.
-  int get activeMinutes =>
-      (finishedAt.difference(startedAt).inSeconds / 60).round();
+  int get activeMinutes => (activeSeconds / 60).round();
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'startedAt': startedAt.toIso8601String(),
-        'finishedAt': finishedAt.toIso8601String(),
-        'length': length.name,
-        'sudokuSolved': sudokuSolved,
-        'sudokuSeconds': sudokuSeconds,
-        'wordsFound': wordsFound,
-        'wordsTotal': wordsTotal,
-        'pagesRead': pagesRead,
-        'journalWords': journalWords,
-        'moodScore': moodScore,
-      };
+    'id': id,
+    'startedAt': startedAt.toIso8601String(),
+    'finishedAt': finishedAt.toIso8601String(),
+    'length': length.name,
+    'sudokuSolved': sudokuSolved,
+    'sudokuSeconds': sudokuSeconds,
+    'wordsFound': wordsFound,
+    'wordsTotal': wordsTotal,
+    'pagesRead': pagesRead,
+    'journalWords': journalWords,
+    'moodScore': moodScore,
+  };
 
   factory SessionRecord.fromJson(Map<String, dynamic> json) => SessionRecord(
-        id: json['id'] as String,
-        startedAt: DateTime.parse(json['startedAt'] as String),
-        finishedAt: DateTime.parse(json['finishedAt'] as String),
-        length: SessionLength.values.byName(json['length'] as String),
-        sudokuSolved: json['sudokuSolved'] as bool? ?? false,
-        sudokuSeconds: (json['sudokuSeconds'] as num?)?.toInt() ?? 0,
-        wordsFound: (json['wordsFound'] as num?)?.toInt() ?? 0,
-        wordsTotal: (json['wordsTotal'] as num?)?.toInt() ?? 0,
-        pagesRead: (json['pagesRead'] as num?)?.toInt() ?? 0,
-        journalWords: (json['journalWords'] as num?)?.toInt() ?? 0,
-        moodScore: (json['moodScore'] as num?)?.toInt(),
-      );
+    id: json['id'] as String,
+    startedAt: DateTime.parse(json['startedAt'] as String),
+    finishedAt: DateTime.parse(json['finishedAt'] as String),
+    length: SessionLength.values.byName(json['length'] as String),
+    sudokuSolved: json['sudokuSolved'] as bool? ?? false,
+    sudokuSeconds: (json['sudokuSeconds'] as num?)?.toInt() ?? 0,
+    wordsFound: (json['wordsFound'] as num?)?.toInt() ?? 0,
+    wordsTotal: (json['wordsTotal'] as num?)?.toInt() ?? 0,
+    pagesRead: (json['pagesRead'] as num?)?.toInt() ?? 0,
+    journalWords: (json['journalWords'] as num?)?.toInt() ?? 0,
+    moodScore: (json['moodScore'] as num?)?.toInt(),
+  );
 }

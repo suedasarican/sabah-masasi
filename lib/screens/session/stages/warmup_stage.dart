@@ -20,7 +20,10 @@ class WarmupStage extends StatelessWidget {
       children: [
         Text(
           'Günün Sudoku\'su · ${puzzle.difficulty.label}',
-          style: const TextStyle(color: AppColors.coffee, fontWeight: FontWeight.w700),
+          style: const TextStyle(
+            color: AppColors.coffee,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         const SizedBox(height: 4),
         const Text(

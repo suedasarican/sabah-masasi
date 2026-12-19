@@ -1,16 +1,21 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sabah_masasi/core/date_utils.dart';
 import 'package:sabah_masasi/data/stats.dart';
 import 'package:sabah_masasi/models/session.dart';
 
-SessionRecord _session(DateTime start, {int minutes = 15, int pages = 0, int? mood}) =>
-    SessionRecord(
-      id: start.toIso8601String(),
-      startedAt: start,
-      finishedAt: start.add(Duration(minutes: minutes)),
-      length: SessionLength.short,
-      pagesRead: pages,
-      moodScore: mood,
-    );
+SessionRecord _session(
+  DateTime start, {
+  int minutes = 15,
+  int pages = 0,
+  int? mood,
+}) => SessionRecord(
+  id: start.toIso8601String(),
+  startedAt: start,
+  finishedAt: start.add(Duration(minutes: minutes)),
+  length: SessionLength.short,
+  pagesRead: pages,
+  moodScore: mood,
+);
 
 void main() {
   final today = DateTime(2026, 12, 19, 9);
@@ -81,8 +86,19 @@ void main() {
   });
 
   test('1 dakikadan kısa seans da günü aktif yapar', () {
-    final s = SessionStats([_session(DateTime(2026, 12, 19, 7), minutes: 0)], today: today);
+    final s = SessionStats([
+      _session(DateTime(2026, 12, 19, 7), minutes: 0),
+    ], today: today);
     expect(s.lastSevenDays().last.sessions, 1);
     expect(s.lastSevenDays().last.minutes, 0);
+  });
+
+  test('süre biçimi: kısa seans "0 dk" görünmez, uzun süre saatle yazılır', () {
+    expect(formatDuration(0), '0 dk');
+    expect(formatDuration(25), '<1 dk');
+    expect(formatDuration(90), '2 dk');
+    expect(formatDuration(59 * 60), '59 dk');
+    expect(formatDuration(60 * 60), '1 sa');
+    expect(formatDuration(125 * 60), '2 sa 5 dk');
   });
 }

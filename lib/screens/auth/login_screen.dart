@@ -86,8 +86,12 @@ class _LoginScreenState extends State<LoginScreen> {
                         labelText: 'Şifre',
                         prefixIcon: const Icon(Icons.lock_outline),
                         suffixIcon: IconButton(
-                          tooltip: _obscure ? 'Şifreyi göster' : 'Şifreyi gizle',
-                          icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
+                          tooltip: _obscure
+                              ? 'Şifreyi göster'
+                              : 'Şifreyi gizle',
+                          icon: Icon(
+                            _obscure ? Icons.visibility : Icons.visibility_off,
+                          ),
                           onPressed: () => setState(() => _obscure = !_obscure),
                         ),
                       ),
@@ -105,7 +109,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           ? const SizedBox(
                               width: 22,
                               height: 22,
-                              child: CircularProgressIndicator(strokeWidth: 2.5),
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                              ),
                             )
                           : const Text('Giriş yap'),
                     ),
@@ -116,7 +122,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           : () {
                               context.read<AuthProvider>().clearError();
                               Navigator.of(context).push(
-                                MaterialPageRoute(builder: (_) => const RegisterScreen()),
+                                MaterialPageRoute(
+                                  builder: (_) => const RegisterScreen(),
+                                ),
                               );
                             },
                       child: const Text('Hesabın yok mu? Kayıt ol'),
@@ -150,7 +158,10 @@ class _ErrorBox extends StatelessWidget {
           const Icon(Icons.info_outline, color: AppColors.error, size: 20),
           const SizedBox(width: 8),
           Expanded(
-            child: Text(message, style: const TextStyle(color: AppColors.error)),
+            child: Text(
+              message,
+              style: const TextStyle(color: AppColors.error),
+            ),
           ),
         ],
       ),

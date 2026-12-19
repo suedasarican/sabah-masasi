@@ -13,8 +13,9 @@ class JournalProvider extends ChangeNotifier {
   List<JournalEntry> _entries = [];
 
   /// En yeni kayıt en üstte.
-  List<JournalEntry> get entries =>
-      List.unmodifiable([..._entries]..sort((a, b) => b.createdAt.compareTo(a.createdAt)));
+  List<JournalEntry> get entries => List.unmodifiable(
+    [..._entries]..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
+  );
 
   Future<void> load() async {
     _entries = await _repository.loadJournal();

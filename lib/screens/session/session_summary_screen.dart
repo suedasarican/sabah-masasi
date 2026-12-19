@@ -45,13 +45,17 @@ class SessionSummaryScreen extends StatelessWidget {
               children: [
                 StatTile(
                   icon: Icons.timer_outlined,
-                  value: record.activeMinutes == 0 ? '<1 dk' : '${record.activeMinutes} dk',
+                  value: formatDuration(record.activeSeconds),
                   label: 'Seans süresi',
                 ),
                 StatTile(
                   icon: Icons.grid_3x3,
-                  value: record.sudokuSolved ? formatClock(record.sudokuSeconds) : '—',
-                  label: record.sudokuSolved ? 'Sudoku süresi' : 'Sudoku yarım kaldı',
+                  value: record.sudokuSolved
+                      ? formatClock(record.sudokuSeconds)
+                      : '—',
+                  label: record.sudokuSolved
+                      ? 'Sudoku süresi'
+                      : 'Sudoku yarım kaldı',
                 ),
                 StatTile(
                   icon: Icons.search,
@@ -70,7 +74,9 @@ class SessionSummaryScreen extends StatelessWidget {
                 ),
                 StatTile(
                   icon: Icons.mood,
-                  value: record.moodScore == null ? '—' : Mood.fromScore(record.moodScore!).emoji,
+                  value: record.moodScore == null
+                      ? '—'
+                      : Mood.fromScore(record.moodScore!).emoji,
                   label: 'Ruh hâli',
                 ),
               ],

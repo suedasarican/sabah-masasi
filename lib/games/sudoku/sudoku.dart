@@ -19,8 +19,8 @@ class SudokuPuzzle {
     required List<int> puzzle,
     required List<int> solution,
     required this.difficulty,
-  })  : puzzle = List.unmodifiable(puzzle),
-        solution = List.unmodifiable(solution);
+  }) : puzzle = List.unmodifiable(puzzle),
+       solution = List.unmodifiable(solution);
 
   final List<int> puzzle;
   final List<int> solution;

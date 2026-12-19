@@ -38,18 +38,19 @@ class _CooldownStageState extends State<CooldownStage> {
     super.dispose();
   }
 
-  int get _wordCount =>
-      _text.text.trim().isEmpty ? 0 : _text.text.trim().split(RegExp(r'\s+')).length;
+  int get _wordCount => _text.text.trim().isEmpty
+      ? 0
+      : _text.text.trim().split(RegExp(r'\s+')).length;
 
   Future<void> _save() async {
     final controller = context.read<SessionController>();
     controller.moodScore = _mood?.score;
     if (_text.text.trim().isEmpty) return;
     final entry = await context.read<JournalProvider>().add(
-          text: _text.text,
-          mood: _mood ?? Mood.ok,
-          prompt: _prompt,
-        );
+      text: _text.text,
+      mood: _mood ?? Mood.ok,
+      prompt: _prompt,
+    );
     controller.journalWords = entry.wordCount;
   }
 
@@ -58,7 +59,10 @@ class _CooldownStageState extends State<CooldownStage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Bu sabah nasıl hissediyorsun?', style: Theme.of(context).textTheme.titleMedium),
+        Text(
+          'Bu sabah nasıl hissediyorsun?',
+          style: Theme.of(context).textTheme.titleMedium,
+        ),
         const SizedBox(height: 10),
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -108,7 +112,11 @@ class _CooldownStageState extends State<CooldownStage> {
           minLines: 8,
           maxLines: 16,
           textCapitalization: TextCapitalization.sentences,
-          style: const TextStyle(fontFamily: AppFonts.serif, fontSize: 16, height: 1.6),
+          style: const TextStyle(
+            fontFamily: AppFonts.serif,
+            fontSize: 16,
+            height: 1.6,
+          ),
           decoration: const InputDecoration(
             hintText: 'Düzeltmeden, durmadan yaz. Kimse okumayacak.',
             fillColor: AppColors.paper,

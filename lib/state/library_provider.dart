@@ -59,12 +59,16 @@ class LibraryProvider extends ChangeNotifier {
 
   /// Bu kitap zaten kitaplıkta mı? (Aynı kitabın iki kez eklenmesini önler.)
   bool contains({String? isbn, required String title}) => _books.any(
-        (b) =>
-            (isbn != null && b.isbn == isbn) ||
-            b.title.toLowerCase() == title.trim().toLowerCase(),
-      );
+    (b) =>
+        (isbn != null && b.isbn == isbn) ||
+        b.title.toLowerCase() == title.trim().toLowerCase(),
+  );
 
   /// Okunan sayfayı günceller ve kaç sayfa ilerlendiğini döndürür.
+  ///
+  /// Durum da sayfaya göre güncellenir: okumaya başlanan "okunacak" kitap
+  /// "okunuyor" olur, son sayfaya gelen kitap biter, son sayfadan geri
+  /// dönülen kitap yeniden "okunuyor" olur.
   Future<int> updateProgress(String id, int page) async {
     final book = byId(id);
     if (book == null) return 0;
@@ -72,11 +76,24 @@ class LibraryProvider extends ChangeNotifier {
     final newPage = page.clamp(0, maxPage);
     final diff = newPage - book.currentPage;
     final finished = book.pageCount > 0 && newPage >= book.pageCount;
-    _replace(book.copyWith(
-      currentPage: newPage,
-      status: finished ? BookStatus.finished : book.status,
-      finishedAt: finished ? DateTime.now() : null,
-    ));
+
+    var status = book.status;
+    if (finished) {
+      status = BookStatus.finished;
+    } else if ((book.status == BookStatus.finished && book.pageCount > 0) ||
+        (book.status == BookStatus.toRead && newPage > 0)) {
+      status = BookStatus.reading;
+    }
+    final wasFinished = book.status == BookStatus.finished;
+
+    _replace(
+      book.copyWith(
+        currentPage: newPage,
+        status: status,
+        finishedAt: finished && !wasFinished ? DateTime.now() : null,
+        clearFinishedAt: status != BookStatus.finished,
+      ),
+    );
     await _persist();
     return diff > 0 ? diff : 0;
   }
@@ -84,21 +101,32 @@ class LibraryProvider extends ChangeNotifier {
   Future<void> setStatus(String id, BookStatus status) async {
     final book = byId(id);
     if (book == null) return;
-    _replace(book.copyWith(
-      status: status,
-      currentPage: status == BookStatus.finished && book.pageCount > 0
-          ? book.pageCount
-          : null,
-      finishedAt: status == BookStatus.finished ? DateTime.now() : null,
-      clearFinishedAt: status != BookStatus.finished,
-    ));
+    _replace(
+      book.copyWith(
+        status: status,
+        currentPage: status == BookStatus.finished && book.pageCount > 0
+            ? book.pageCount
+            : null,
+        finishedAt: status == BookStatus.finished ? DateTime.now() : null,
+        clearFinishedAt: status != BookStatus.finished,
+      ),
+    );
     await _persist();
   }
 
   Future<void> updateDetails(String id, {String? title, int? pageCount}) async {
     final book = byId(id);
     if (book == null) return;
-    _replace(book.copyWith(title: title, pageCount: pageCount));
+    _replace(
+      book.copyWith(
+        title: title,
+        pageCount: pageCount,
+        // Yeni sayfa sayısı, kaldığın sayfadan küçük olamaz.
+        currentPage: pageCount != null && pageCount < book.currentPage
+            ? pageCount
+            : null,
+      ),
+    );
     await _persist();
   }
 

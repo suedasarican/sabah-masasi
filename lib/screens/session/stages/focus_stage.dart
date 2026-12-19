@@ -27,15 +27,17 @@ class _FocusStageState extends State<FocusStage> {
     _answer = TextEditingController(text: plan.answer);
     _tasks = List.generate(
       DailyPlan.maxTasks,
-      (i) => TextEditingController(text: i < plan.tasks.length ? plan.tasks[i].title : ''),
+      (i) => TextEditingController(
+        text: i < plan.tasks.length ? plan.tasks[i].title : '',
+      ),
     );
     widget.hooks.onLeave = _save;
   }
 
   Future<void> _save() => context.read<RoutineProvider>().savePlan(
-        answer: _answer.text,
-        taskTitles: _tasks.map((c) => c.text).toList(),
-      );
+    answer: _answer.text,
+    taskTitles: _tasks.map((c) => c.text).toList(),
+  );
 
   @override
   void dispose() {
@@ -93,7 +95,9 @@ class _FocusStageState extends State<FocusStage> {
               key: Key('focus-task-$i'),
               controller: _tasks[i],
               textCapitalization: TextCapitalization.sentences,
-              textInputAction: i == _tasks.length - 1 ? TextInputAction.done : TextInputAction.next,
+              textInputAction: i == _tasks.length - 1
+                  ? TextInputAction.done
+                  : TextInputAction.next,
               maxLength: 60,
               decoration: InputDecoration(
                 counterText: '',
@@ -101,7 +105,10 @@ class _FocusStageState extends State<FocusStage> {
                   padding: const EdgeInsets.all(14),
                   child: Text(
                     '${i + 1}.',
-                    style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.coffee),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.coffee,
+                    ),
                   ),
                 ),
                 prefixIconConstraints: const BoxConstraints(minWidth: 40),

@@ -38,14 +38,102 @@ const dailyQuestions = <String>[
 
 /// Kelime avı temaları.
 const wordThemes = <String, List<String>>{
-  'Kahvaltı sofrası': ['simit', 'peynir', 'zeytin', 'reçel', 'bal', 'çay', 'kahve', 'yumurta', 'domates', 'tereyağı'],
-  'Kitaplık': ['roman', 'şiir', 'yazar', 'sayfa', 'cilt', 'öykü', 'kahraman', 'masal', 'dergi', 'kalem'],
-  'Doğa yürüyüşü': ['orman', 'nehir', 'çınar', 'yaprak', 'kuş', 'bulut', 'güneş', 'tepe', 'çiçek', 'göl'],
-  'Duygular': ['huzur', 'sevgi', 'umut', 'neşe', 'merak', 'şefkat', 'cesaret', 'özlem', 'sabır', 'heyecan'],
-  'Mevsimler': ['bahar', 'yaz', 'sonbahar', 'kış', 'yağmur', 'kar', 'rüzgar', 'serin', 'ılık', 'güz'],
-  'Mutfak': ['tencere', 'tava', 'kaşık', 'çatal', 'bıçak', 'fincan', 'demlik', 'tabak', 'bardak', 'fırın'],
-  'İstanbul': ['boğaz', 'vapur', 'martı', 'galata', 'kadıköy', 'eminönü', 'köprü', 'simitçi', 'tramvay', 'sahil'],
-  'Müzik': ['nota', 'ritim', 'gitar', 'piyano', 'şarkı', 'ezgi', 'davul', 'keman', 'koro', 'ses'],
+  'Kahvaltı sofrası': [
+    'simit',
+    'peynir',
+    'zeytin',
+    'reçel',
+    'bal',
+    'çay',
+    'kahve',
+    'yumurta',
+    'domates',
+    'tereyağı',
+  ],
+  'Kitaplık': [
+    'roman',
+    'şiir',
+    'yazar',
+    'sayfa',
+    'cilt',
+    'öykü',
+    'kahraman',
+    'masal',
+    'dergi',
+    'kalem',
+  ],
+  'Doğa yürüyüşü': [
+    'orman',
+    'nehir',
+    'çınar',
+    'yaprak',
+    'kuş',
+    'bulut',
+    'güneş',
+    'tepe',
+    'çiçek',
+    'göl',
+  ],
+  'Duygular': [
+    'huzur',
+    'sevgi',
+    'umut',
+    'neşe',
+    'merak',
+    'şefkat',
+    'cesaret',
+    'özlem',
+    'sabır',
+    'heyecan',
+  ],
+  'Mevsimler': [
+    'bahar',
+    'yaz',
+    'sonbahar',
+    'kış',
+    'yağmur',
+    'kar',
+    'rüzgar',
+    'serin',
+    'ılık',
+    'güz',
+  ],
+  'Mutfak': [
+    'tencere',
+    'tava',
+    'kaşık',
+    'çatal',
+    'bıçak',
+    'fincan',
+    'demlik',
+    'tabak',
+    'bardak',
+    'fırın',
+  ],
+  'İstanbul': [
+    'boğaz',
+    'vapur',
+    'martı',
+    'galata',
+    'kadıköy',
+    'eminönü',
+    'köprü',
+    'simitçi',
+    'tramvay',
+    'sahil',
+  ],
+  'Müzik': [
+    'nota',
+    'ritim',
+    'gitar',
+    'piyano',
+    'şarkı',
+    'ezgi',
+    'davul',
+    'keman',
+    'koro',
+    'ses',
+  ],
 };
 
 /// Soğuma aşaması için yazma ipuçları.
@@ -66,7 +154,8 @@ class DailyContent {
   final DateTime date;
   final Random _random;
 
-  late final String question = dailyQuestions[daySeed(date) % dailyQuestions.length];
+  late final String question =
+      dailyQuestions[daySeed(date) % dailyQuestions.length];
 
   late final String writingPrompt =
       writingPrompts[(daySeed(date) ~/ 7) % writingPrompts.length];

@@ -123,7 +123,8 @@ class _MenuCard extends StatelessWidget {
     );
   }
 
-  static String _stageDetail(SessionStage stage, String theme) => switch (stage) {
+  static String _stageDetail(SessionStage stage, String theme) =>
+      switch (stage) {
         SessionStage.warmup => 'Sudoku',
         SessionStage.focus => 'Soru + günün 3 işi',
         SessionStage.peak => 'Kelime avı: $theme + okuma',
@@ -165,7 +166,10 @@ class _MenuCard extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(width: 12),
-                          Text(l.label, style: const TextStyle(color: AppColors.muted)),
+                          Text(
+                            l.label,
+                            style: const TextStyle(color: AppColors.muted),
+                          ),
                         ],
                       ),
                     ),
@@ -223,14 +227,19 @@ class _StreakCard extends StatelessWidget {
                               height: 10,
                               margin: const EdgeInsets.symmetric(horizontal: 2),
                               decoration: BoxDecoration(
-                                color: d.sessions > 0 ? AppColors.sageDark : AppColors.foam,
+                                color: d.sessions > 0
+                                    ? AppColors.sageDark
+                                    : AppColors.foam,
                                 borderRadius: BorderRadius.circular(5),
                               ),
                             ),
                             const SizedBox(height: 4),
                             Text(
                               DateFormat('E', 'tr_TR').format(d.day),
-                              style: const TextStyle(fontSize: 10, color: AppColors.muted),
+                              style: const TextStyle(
+                                fontSize: 10,
+                                color: AppColors.muted,
+                              ),
                             ),
                           ],
                         ),
@@ -259,7 +268,10 @@ class _TasksCard extends StatelessWidget {
           ? null
           : Text(
               '${plan.doneCount}/${plan.tasks.length}',
-              style: const TextStyle(color: AppColors.muted, fontWeight: FontWeight.w700),
+              style: const TextStyle(
+                color: AppColors.muted,
+                fontWeight: FontWeight.w700,
+              ),
             ),
       child: plan.tasks.isEmpty
           ? const Text(
@@ -277,8 +289,12 @@ class _TasksCard extends StatelessWidget {
                     title: Text(
                       plan.tasks[i].title,
                       style: TextStyle(
-                        decoration: plan.tasks[i].done ? TextDecoration.lineThrough : null,
-                        color: plan.tasks[i].done ? AppColors.muted : AppColors.ink,
+                        decoration: plan.tasks[i].done
+                            ? TextDecoration.lineThrough
+                            : null,
+                        color: plan.tasks[i].done
+                            ? AppColors.muted
+                            : AppColors.ink,
                       ),
                     ),
                   ),

@@ -31,13 +31,25 @@ class AuthProvider extends ChangeNotifier {
       _run(() => _repository.signIn(email: email, password: password));
 
   Future<bool> register(String name, String email, String password) => _run(
-        () => _repository.register(name: name, email: email, password: password),
-      );
+    () => _repository.register(name: name, email: email, password: password),
+  );
 
   Future<void> signOut() async {
     await _repository.signOut();
     _status = AuthStatus.signedOut;
     notifyListeners();
+  }
+
+  /// Hesabı siler. Başarısızsa hata mesajını döndürür.
+  Future<String?> deleteAccount(String password) async {
+    try {
+      await _repository.deleteAccount(password: password);
+    } on AuthException catch (e) {
+      return e.message;
+    }
+    _status = AuthStatus.signedOut;
+    notifyListeners();
+    return null;
   }
 
   void clearError() {

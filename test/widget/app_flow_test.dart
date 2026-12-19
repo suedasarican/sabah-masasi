@@ -20,7 +20,9 @@ void main() {
     await initializeDateFormatting('tr_TR');
   });
 
-  testWidgets('kayıt ol, sabah seansını tamamla, sonuçları gör', (tester) async {
+  testWidgets('kayıt ol, sabah seansını tamamla, sonuçları gör', (
+    tester,
+  ) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.6;
     addTearDown(tester.view.reset);
@@ -41,9 +43,18 @@ void main() {
     expect(find.text('Adını yazar mısın?'), findsOneWidget);
 
     await tester.enterText(find.byKey(const Key('register-name')), 'Elif Kaya');
-    await tester.enterText(find.byKey(const Key('register-email')), 'elif@ornek.com');
-    await tester.enterText(find.byKey(const Key('register-password')), 'kahve123');
-    await tester.enterText(find.byKey(const Key('register-confirm')), 'kahve123');
+    await tester.enterText(
+      find.byKey(const Key('register-email')),
+      'elif@ornek.com',
+    );
+    await tester.enterText(
+      find.byKey(const Key('register-password')),
+      'kahve123',
+    );
+    await tester.enterText(
+      find.byKey(const Key('register-confirm')),
+      'kahve123',
+    );
     await tester.tap(find.byKey(const Key('register-submit')));
     await tester.pumpAndSettle();
 
@@ -65,8 +76,14 @@ void main() {
     await _pumpFrames(tester);
 
     // Odaklanma: cevap ve iki iş yaz.
-    await tester.enterText(find.byKey(const Key('focus-answer')), 'Kısa bir yürüyüş');
-    await tester.enterText(find.byKey(const Key('focus-task-0')), 'Final raporunu bitir');
+    await tester.enterText(
+      find.byKey(const Key('focus-answer')),
+      'Kısa bir yürüyüş',
+    );
+    await tester.enterText(
+      find.byKey(const Key('focus-task-0')),
+      'Final raporunu bitir',
+    );
     await tester.enterText(find.byKey(const Key('focus-task-1')), 'Annemi ara');
     await tester.tap(find.byKey(const Key('session-next')));
     await _pumpFrames(tester);
@@ -126,7 +143,10 @@ void main() {
     expect(find.text('Giriş yap'), findsOneWidget);
 
     // Tekrar giriş: veriler duruyor.
-    await tester.enterText(find.byKey(const Key('login-email')), 'elif@ornek.com');
+    await tester.enterText(
+      find.byKey(const Key('login-email')),
+      'elif@ornek.com',
+    );
     await tester.enterText(find.byKey(const Key('login-password')), 'kahve123');
     await tester.tap(find.byKey(const Key('login-submit')));
     await tester.pumpAndSettle();
@@ -139,8 +159,128 @@ void main() {
     await tester.pumpWidget(SabahMasasiApp(store: store));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byKey(const Key('login-email')), 'yok@ornek.com');
+    await tester.enterText(
+      find.byKey(const Key('login-email')),
+      'yok@ornek.com',
+    );
     await tester.enterText(find.byKey(const Key('login-password')), '123456');
+    await tester.tap(find.byKey(const Key('login-submit')));
+    await tester.pumpAndSettle();
+    expect(find.text('E-posta veya şifre hatalı.'), findsOneWidget);
+  });
+
+  testWidgets(
+    'seanstan yarıda çıkınca plan ve yazı kaybolmaz, seans sayılmaz',
+    (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.6;
+      addTearDown(tester.view.reset);
+
+      SharedPreferences.setMockInitialValues({});
+      final store = await LocalStore.open();
+      await tester.pumpWidget(SabahMasasiApp(store: store));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Hesabın yok mu? Kayıt ol'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('register-name')), 'Can');
+      await tester.enterText(
+        find.byKey(const Key('register-email')),
+        'can@ornek.com',
+      );
+      await tester.enterText(
+        find.byKey(const Key('register-password')),
+        'kahve123',
+      );
+      await tester.enterText(
+        find.byKey(const Key('register-confirm')),
+        'kahve123',
+      );
+      await tester.tap(find.byKey(const Key('register-submit')));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('start-session')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('length-short')));
+      await _pumpFrames(tester);
+      await tester.tap(find.byKey(const Key('session-next')));
+      await _pumpFrames(tester);
+
+      // Odaklanma aşamasında iş yaz ve "Sonraki"ye basmadan çık.
+      await tester.enterText(
+        find.byKey(const Key('focus-task-0')),
+        'Sunumu prova et',
+      );
+      await tester.tap(find.byTooltip('Seanstan çık'));
+      await _pumpFrames(tester);
+      expect(find.text('Seanstan çıkılsın mı?'), findsOneWidget);
+      await tester.tap(find.text('Çık'));
+      await _pumpFrames(tester, 10);
+
+      expect(find.text('Bugünün menüsü'), findsOneWidget);
+      expect(find.text('Sunumu prova et'), findsOneWidget);
+      expect(find.text('Seri başlamayı bekliyor'), findsOneWidget);
+    },
+  );
+
+  testWidgets('profil ekranından hesap silinir', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.6;
+    addTearDown(tester.view.reset);
+
+    SharedPreferences.setMockInitialValues({});
+    final store = await LocalStore.open();
+    await tester.pumpWidget(SabahMasasiApp(store: store));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Hesabın yok mu? Kayıt ol'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('register-name')), 'Deniz');
+    await tester.enterText(
+      find.byKey(const Key('register-email')),
+      'deniz@ornek.com',
+    );
+    await tester.enterText(
+      find.byKey(const Key('register-password')),
+      'kahve123',
+    );
+    await tester.enterText(
+      find.byKey(const Key('register-confirm')),
+      'kahve123',
+    );
+    await tester.tap(find.byKey(const Key('register-submit')));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Profil'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('delete-account')),
+      300,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.tap(find.byKey(const Key('delete-account')));
+    await tester.pumpAndSettle();
+
+    // Yanlış şifre: hesap silinmez.
+    await tester.enterText(find.byKey(const Key('delete-password')), 'yanlis1');
+    await tester.tap(find.byKey(const Key('delete-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.text('Şifre hatalı.'), findsOneWidget);
+
+    await tester.enterText(
+      find.byKey(const Key('delete-password')),
+      'kahve123',
+    );
+    await tester.tap(find.byKey(const Key('delete-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.text('Giriş yap'), findsOneWidget);
+
+    // Silinen hesapla giriş yapılamaz.
+    await tester.enterText(
+      find.byKey(const Key('login-email')),
+      'deniz@ornek.com',
+    );
+    await tester.enterText(find.byKey(const Key('login-password')), 'kahve123');
     await tester.tap(find.byKey(const Key('login-submit')));
     await tester.pumpAndSettle();
     expect(find.text('E-posta veya şifre hatalı.'), findsOneWidget);

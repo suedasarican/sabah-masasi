@@ -31,8 +31,10 @@ void main() {
     }
 
     test('aynı tohum aynı bulmacayı üretir (günün bulmacası)', () {
-      final a = SudokuGenerator(Random(20261219)).generate(SudokuDifficulty.easy);
-      final b = SudokuGenerator(Random(20261219)).generate(SudokuDifficulty.easy);
+      final a = SudokuGenerator(Random(20261219))
+          .generate(SudokuDifficulty.easy);
+      final b = SudokuGenerator(Random(20261219))
+          .generate(SudokuDifficulty.easy);
       expect(a.puzzle, b.puzzle);
     });
   });

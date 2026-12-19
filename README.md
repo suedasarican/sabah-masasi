@@ -29,7 +29,7 @@ Kullanıcı ne kadar vakti olduğunu seçer: **15 dk (Espresso)**, **30 dk (Filt
 | 🌿 **Soğuma** | Ruh hâli seçimi ve **serbest yazım** (günlüğe kaydedilir, yalnızca kullanıcı görür). |
 
 - **Yumuşak zamanlayıcı:** Süre bitince kullanıcı bir sonraki aşamaya zorlanmaz, yalnızca "Süre doldu" bilgisi çıkar. Zamanlayıcı duraklatılabilir.
-- **Sakin ekran:** Seans boyunca alt menü yoktur. Yanlışlıkla çıkışa karşı onay sorulur.
+- **Sakin ekran:** Seans boyunca alt menü yoktur. Yanlışlıkla çıkışa karşı onay sorulur; yarıda çıkılsa da yazılanlar, günün planı ve okunan sayfa kaydedilir.
 - **Günün menüsü:** Sudoku, kelime avı teması ve günün sorusu tarihten üretilen bir tohumla (seed) seçilir. Aynı gün herkes aynı menüyü alır. Bu, ileride grupların aynı bulmacayı çözmesinin temelidir.
 
 ### Diğer ekranlar
@@ -37,7 +37,7 @@ Kullanıcı ne kadar vakti olduğunu seçer: **15 dk (Espresso)**, **30 dk (Filt
 - **Kitaplık:** Okunuyor / Okunacak / Bitti listeleri. **Google Books API** ile arama (başarısız olursa otomatik **Open Library** yedeği), elle ekleme, ilerleme çubuğu ve kaydırıcı. Son sayfaya gelince kitap otomatik "Bitti" olur.
 - **Günlük:** serbest yazım sayfaları, ruh hâli, okuma ve silme. Seans dışında da yeni sayfa yazılabilir.
 - **Profil:** son 7 günün grafiği ve toplam istatistikler (seans, süre, güncel/en uzun seri, Sudoku, kelime, sayfa, bitirilen kitap, ortalama ruh hâli).
-- **Hesap:** kayıt ol / giriş yap / çıkış. Form doğrulamaları var, şifreler tuzlanıp **SHA-256** ile özetlenir. Her kullanıcının verisi ayrı tutulur.
+- **Hesap:** kayıt ol / giriş yap / çıkış / **hesabı sil** (şifre onayıyla, tüm veriler silinir). Form doğrulamaları var, şifreler tuzlanıp **SHA-256** ile özetlenir. Her kullanıcının verisi ayrı tutulur.
 
 ---
 
@@ -125,7 +125,7 @@ flutter analyze
 flutter test
 ```
 
-41 test: Sudoku ve kelime avı motorları, seri/istatistik hesapları, kimlik doğrulama, provider'lar, kitap arama (sahte HTTP istemcisiyle, yedek servise geçiş dahil) ve **uçtan uca bir arayüz testi** (kayıt ol → seansı tamamla → sonuçları gör → çıkış/giriş).
+53 test: Sudoku ve kelime avı motorları, seri/istatistik hesapları, kimlik doğrulama (hesap silme dahil), provider'lar (gece yarısı gün değişimi dahil), kitap arama (sahte HTTP istemcisiyle, yedek servise geçiş dahil), Sudoku ve kelime avı tahtalarının dokunma/sürükleme davranışı ve **uçtan uca arayüz testleri** (kayıt ol → seansı tamamla → sonuçları gör → çıkış/giriş; seanstan yarıda çıkış; hesap silme).
 
 ---
 

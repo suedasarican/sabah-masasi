@@ -24,6 +24,8 @@ abstract final class Validators {
     return null;
   }
 
-  static String? Function(String?) confirmPassword(String Function() original) =>
+  static String? Function(String?) confirmPassword(
+    String Function() original,
+  ) =>
       (value) => value != original() ? 'Şifreler eşleşmiyor.' : null;
 }

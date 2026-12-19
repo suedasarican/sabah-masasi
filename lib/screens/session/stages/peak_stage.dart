@@ -8,6 +8,7 @@ import '../../../models/book.dart';
 import '../../../state/library_provider.dart';
 import '../../../state/session_controller.dart';
 import '../../library/book_cover.dart';
+import '../../library/manual_book_dialog.dart';
 import '../session_screen.dart';
 
 enum _PeakTab { words, reading }
@@ -54,48 +55,25 @@ class _PeakStageState extends State<PeakStage> {
     final page = int.tryParse(_page.text.trim());
     if (_bookId == null || page == null) return;
     final controller = context.read<SessionController>();
-    final read = await context.read<LibraryProvider>().updateProgress(_bookId!, page);
+    final read = await context.read<LibraryProvider>().updateProgress(
+      _bookId!,
+      page,
+    );
     controller.pagesRead += read;
   }
 
   Future<void> _quickAddBook() async {
-    final title = TextEditingController();
-    final pages = TextEditingController();
-    final added = await showDialog<bool>(
+    final result = await showDialog<BookSearchResult>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Okuduğun kitap'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: title,
-              autofocus: true,
-              decoration: const InputDecoration(labelText: 'Kitap adı'),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: pages,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Sayfa sayısı (isteğe bağlı)'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Vazgeç')),
-          TextButton(onPressed: () => Navigator.pop(context, true), child: const Text('Ekle')),
-        ],
-      ),
+      builder: (_) => const ManualBookDialog(title: 'Okuduğun kitap'),
     );
-    if (added == true && title.text.trim().isNotEmpty && mounted) {
-      final book = await context.read<LibraryProvider>().add(
-            title: title.text,
-            pageCount: int.tryParse(pages.text.trim()) ?? 0,
-          );
-      setState(() => _bookId = book.id);
-    }
-    title.dispose();
-    pages.dispose();
+    if (result == null || !mounted) return;
+    final book = await context.read<LibraryProvider>().add(
+      title: result.title,
+      authors: result.authors,
+      pageCount: result.pageCount,
+    );
+    if (mounted) setState(() => _bookId = book.id);
   }
 
   @override
@@ -132,7 +110,10 @@ class _PeakStageState extends State<PeakStage> {
                 children: [
                   Text(
                     'Tema: ${widget.themeName}',
-                    style: const TextStyle(color: AppColors.coffee, fontWeight: FontWeight.w700),
+                    style: const TextStyle(
+                      color: AppColors.coffee,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                   const SizedBox(height: 4),
                   const Text(
@@ -209,7 +190,7 @@ class _PeakStageState extends State<PeakStage> {
             helperText: selected == null
                 ? null
                 : 'Önceki: ${selected.currentPage}'
-                    '${selected.pageCount > 0 ? ' / ${selected.pageCount}' : ''}',
+                      '${selected.pageCount > 0 ? ' / ${selected.pageCount}' : ''}',
           ),
         ),
       ],
@@ -218,7 +199,11 @@ class _PeakStageState extends State<PeakStage> {
 }
 
 class _BookOption extends StatelessWidget {
-  const _BookOption({required this.book, required this.selected, required this.onTap});
+  const _BookOption({
+    required this.book,
+    required this.selected,
+    required this.onTap,
+  });
 
   final Book book;
   final bool selected;
@@ -244,12 +229,22 @@ class _BookOption extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(book.title, style: const TextStyle(fontWeight: FontWeight.w700)),
-                      Text(book.authorLine, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+                      Text(
+                        book.title,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      Text(
+                        book.authorLine,
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 12,
+                        ),
+                      ),
                     ],
                   ),
                 ),
-                if (selected) const Icon(Icons.check_circle, color: AppColors.espresso),
+                if (selected)
+                  const Icon(Icons.check_circle, color: AppColors.espresso),
               ],
             ),
           ),

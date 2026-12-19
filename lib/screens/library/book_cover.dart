@@ -5,7 +5,13 @@ import '../../models/book.dart';
 
 /// Kitap kapağı. Görsel yoksa ya da yüklenemezse baş harfle bir kapak çizer.
 class BookCover extends StatelessWidget {
-  const BookCover({super.key, this.book, this.url, this.title, this.width = 56});
+  const BookCover({
+    super.key,
+    this.book,
+    this.url,
+    this.title,
+    this.width = 56,
+  });
 
   final Book? book;
   final String? url;

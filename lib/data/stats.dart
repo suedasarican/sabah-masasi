@@ -5,16 +5,17 @@ import '../models/session.dart';
 /// Saf mantık olduğu için birim testleriyle doğrulanır.
 class SessionStats {
   SessionStats(List<SessionRecord> sessions, {DateTime? today})
-      : _sessions = sessions,
-        _today = dateOnly(today ?? DateTime.now()),
-        _days = sessions.map((s) => dayKey(s.startedAt)).toSet();
+    : _sessions = sessions,
+      _today = dateOnly(today ?? DateTime.now()),
+      _days = sessions.map((s) => dayKey(s.startedAt)).toSet();
 
   final List<SessionRecord> _sessions;
   final DateTime _today;
   final Set<String> _days;
 
   int get totalSessions => _sessions.length;
-  int get totalMinutes => _sessions.fold(0, (sum, s) => sum + s.activeMinutes);
+  int get totalSeconds => _sessions.fold(0, (sum, s) => sum + s.activeSeconds);
+  int get totalMinutes => (totalSeconds / 60).round();
   int get sudokusSolved => _sessions.where((s) => s.sudokuSolved).length;
   int get wordsFound => _sessions.fold(0, (sum, s) => sum + s.wordsFound);
   int get pagesRead => _sessions.fold(0, (sum, s) => sum + s.pagesRead);

@@ -44,9 +44,9 @@ class LocalUserDataRepository implements UserDataRepository {
 
   @override
   Future<void> saveJournal(List<JournalEntry> entries) => _store.writeJson(
-        _key('journal'),
-        entries.map((e) => e.toJson()).toList(),
-      );
+    _key('journal'),
+    entries.map((e) => e.toJson()).toList(),
+  );
 
   @override
   Future<DailyPlan?> loadPlan(String day) async {
@@ -64,7 +64,7 @@ class LocalUserDataRepository implements UserDataRepository {
 
   @override
   Future<void> saveSessions(List<SessionRecord> sessions) => _store.writeJson(
-        _key('sessions'),
-        sessions.map((s) => s.toJson()).toList(),
-      );
+    _key('sessions'),
+    sessions.map((s) => s.toJson()).toList(),
+  );
 }

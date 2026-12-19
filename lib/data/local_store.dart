@@ -41,7 +41,8 @@ class LocalStore {
 
   /// Belirli bir ön ekle başlayan tüm anahtarları siler (hesap silme).
   Future<void> removePrefix(String prefix) async {
-    for (final key in _prefs.getKeys().where((k) => k.startsWith(prefix)).toList()) {
+    for (final key
+        in _prefs.getKeys().where((k) => k.startsWith(prefix)).toList()) {
       await _prefs.remove(key);
     }
   }

@@ -9,6 +9,7 @@ import '../../models/book.dart';
 import '../../state/library_provider.dart';
 import '../../widgets/common.dart';
 import 'book_cover.dart';
+import 'manual_book_dialog.dart';
 
 /// Kitap arama ekranı. API isteği asenkron yapılır ve sonuç
 /// FutureBuilder ile yükleniyor / hata / sonuç durumlarına göre çizilir.
@@ -60,14 +61,17 @@ class _BookSearchScreenState extends State<BookSearchScreen> {
       status: status,
     );
     if (!mounted) return;
-    showSnack(context, '"${r.title}" ${status.label.toLowerCase()} listesine eklendi.');
+    showSnack(
+      context,
+      '"${r.title}" ${status.label.toLowerCase()} listesine eklendi.',
+    );
     Navigator.of(context).pop();
   }
 
   Future<void> _manualAdd() async {
     final result = await showDialog<BookSearchResult>(
       context: context,
-      builder: (_) => const _ManualBookDialog(),
+      builder: (_) => const ManualBookDialog(),
     );
     if (result != null && mounted) await _add(result, BookStatus.reading);
   }
@@ -125,7 +129,10 @@ class _BookSearchScreenState extends State<BookSearchScreen> {
                           emoji: '📡',
                           title: 'Arama yapılamadı',
                           message: snapshot.error.toString(),
-                          action: OutlinedButton(onPressed: _search, child: const Text('Tekrar dene')),
+                          action: OutlinedButton(
+                            onPressed: _search,
+                            child: const Text('Tekrar dene'),
+                          ),
                         );
                       }
                       final results = snapshot.data ?? const [];
@@ -133,8 +140,12 @@ class _BookSearchScreenState extends State<BookSearchScreen> {
                         return EmptyState(
                           emoji: '🤔',
                           title: 'Sonuç bulunamadı',
-                          message: 'Farklı bir arama dene ya da kitabı elle ekle.',
-                          action: OutlinedButton(onPressed: _manualAdd, child: const Text('Elle ekle')),
+                          message:
+                              'Farklı bir arama dene ya da kitabı elle ekle.',
+                          action: OutlinedButton(
+                            onPressed: _manualAdd,
+                            child: const Text('Elle ekle'),
+                          ),
                         );
                       }
                       return ListView.separated(
@@ -177,104 +188,45 @@ class _ResultTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(result.title, style: const TextStyle(fontWeight: FontWeight.w800)),
                 Text(
-                  result.authors.isEmpty ? 'Yazar bilinmiyor' : result.authors.join(', '),
+                  result.title,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                Text(
+                  result.authors.isEmpty
+                      ? 'Yazar bilinmiyor'
+                      : result.authors.join(', '),
                   style: const TextStyle(color: AppColors.muted, fontSize: 13),
                 ),
                 if (meta.isNotEmpty)
-                  Text(meta, style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+                  Text(
+                    meta,
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 12,
+                    ),
+                  ),
               ],
             ),
           ),
           PopupMenuButton<BookStatus>(
             tooltip: 'Kitaplığa ekle',
-            icon: const Icon(Icons.add_circle_outline, color: AppColors.espresso),
+            icon: const Icon(
+              Icons.add_circle_outline,
+              color: AppColors.espresso,
+            ),
             onSelected: onAdd,
             itemBuilder: (_) => const [
               PopupMenuItem(value: BookStatus.reading, child: Text('Okuyorum')),
-              PopupMenuItem(value: BookStatus.toRead, child: Text('Okuyacağım')),
+              PopupMenuItem(
+                value: BookStatus.toRead,
+                child: Text('Okuyacağım'),
+              ),
               PopupMenuItem(value: BookStatus.finished, child: Text('Okudum')),
             ],
           ),
         ],
       ),
-    );
-  }
-}
-
-class _ManualBookDialog extends StatefulWidget {
-  const _ManualBookDialog();
-
-  @override
-  State<_ManualBookDialog> createState() => _ManualBookDialogState();
-}
-
-class _ManualBookDialogState extends State<_ManualBookDialog> {
-  final _formKey = GlobalKey<FormState>();
-  final _title = TextEditingController();
-  final _author = TextEditingController();
-  final _pages = TextEditingController();
-
-  @override
-  void dispose() {
-    _title.dispose();
-    _author.dispose();
-    _pages.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Kitabı elle ekle'),
-      content: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextFormField(
-              controller: _title,
-              autofocus: true,
-              decoration: const InputDecoration(labelText: 'Kitap adı'),
-              validator: (v) => (v ?? '').trim().isEmpty ? 'Kitap adını yaz.' : null,
-            ),
-            const SizedBox(height: 10),
-            TextFormField(
-              controller: _author,
-              decoration: const InputDecoration(labelText: 'Yazar'),
-            ),
-            const SizedBox(height: 10),
-            TextFormField(
-              controller: _pages,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Sayfa sayısı'),
-              validator: (v) {
-                if ((v ?? '').trim().isEmpty) return null;
-                final n = int.tryParse(v!.trim());
-                return n == null || n <= 0 || n > 10000 ? 'Geçerli bir sayı gir.' : null;
-              },
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('Vazgeç')),
-        TextButton(
-          onPressed: () {
-            if (!_formKey.currentState!.validate()) return;
-            Navigator.pop(
-              context,
-              BookSearchResult(
-                title: _title.text.trim(),
-                authors: _author.text.trim().isEmpty ? const [] : [_author.text.trim()],
-                pageCount: int.tryParse(_pages.text.trim()) ?? 0,
-              ),
-            );
-          },
-          child: const Text('Ekle'),
-        ),
-      ],
     );
   }
 }

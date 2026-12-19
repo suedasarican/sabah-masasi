@@ -28,6 +28,10 @@ abstract interface class AuthRepository {
   });
   Future<AppUser> signIn({required String email, required String password});
   Future<void> signOut();
+
+  /// Hesabı ve kullanıcıya ait tüm verileri kalıcı olarak siler.
+  /// Yanlışlıkla silmeyi önlemek için şifre yeniden istenir.
+  Future<void> deleteAccount({required String password});
 }
 
 /// Cihaz üzerinde çalışan kimlik doğrulama.
@@ -95,7 +99,8 @@ class LocalAuthRepository implements AuthRepository {
   }) async {
     final normalized = email.trim().toLowerCase();
     final record = _users()[normalized] as Map?;
-    if (record == null || _hash(password, record['salt'] as String) != record['hash']) {
+    if (record == null ||
+        _hash(password, record['salt'] as String) != record['hash']) {
       // Güvenlik için hangi bilginin yanlış olduğu söylenmez.
       throw const AuthException('E-posta veya şifre hatalı.');
     }
@@ -109,6 +114,23 @@ class LocalAuthRepository implements AuthRepository {
   Future<void> signOut() async {
     await _store.remove(_sessionKey);
     _current = null;
+  }
+
+  @override
+  Future<void> deleteAccount({required String password}) async {
+    final user = _current;
+    if (user == null) throw const AuthException('Oturum açık değil.');
+    final users = _users();
+    final record = users[user.email] as Map?;
+    if (record == null ||
+        _hash(password, record['salt'] as String) != record['hash']) {
+      throw const AuthException('Şifre hatalı.');
+    }
+    users.remove(user.email);
+    await _store.writeJson(_usersKey, users);
+    // Kitaplık, günlük, plan ve seans kayıtları ("u.<id>." ile başlar).
+    await _store.removePrefix('u.${user.id}.');
+    await signOut();
   }
 
   static String _randomSalt() {

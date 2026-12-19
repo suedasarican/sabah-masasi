@@ -103,8 +103,10 @@ class BookSearchService {
         authors: (info['authors'] as List? ?? const []).cast<String>(),
         pageCount: (info['pageCount'] as num?)?.toInt() ?? 0,
         // Android, şifresiz http adreslerini varsayılan olarak engeller.
-        thumbnailUrl: (images?['thumbnail'] as String?)
-            ?.replaceFirst('http://', 'https://'),
+        thumbnailUrl: (images?['thumbnail'] as String?)?.replaceFirst(
+          'http://',
+          'https://',
+        ),
         isbn: isbn,
         publishedDate: info['publishedDate'] as String?,
       );
