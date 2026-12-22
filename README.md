@@ -34,6 +34,16 @@
 
 ---
 
+## APK indirme
+
+Her `main` gönderiminde GitHub Actions testleri çalıştırır ve Android APK'sını derler ([iş akışı](.github/workflows/android.yml)).
+
+1. Deponun **Actions** sekmesinde **Android APK** iş akışının en son yeşil çalışmasını aç.
+2. Sayfanın altındaki **Artifacts** bölümünden `sabah-masasi-apk` dosyasını indir (GitHub'a giriş gerekir) ve zip'i aç.
+3. `app-release.apk` dosyasını telefona at; kurarken "bilinmeyen kaynaklara izin ver" seçeneğini onayla.
+
+---
+
 ## Özellikler
 
 ### Dört aşamalı sabah seansı
