@@ -6,7 +6,8 @@ plugins {
 
 android {
     namespace = "com.sabahmasasi.sabah_masasi"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications ve androidx.core 1.19 API 37 ile derlemeyi ister.
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
