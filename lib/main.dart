@@ -20,7 +20,7 @@ Future<void> main() async {
   // Firebase ayarlıysa çevrimiçi hesap ve gruplar; değilse yerel mod.
   final options = DefaultFirebaseOptions.currentPlatform;
   if (options == null) {
-    runApp(SabahMasasiApp(store: store));
+    runApp(SabahMasasiApp(store: store, showIntro: true));
     return;
   }
   try {
@@ -30,13 +30,14 @@ Future<void> main() async {
     // Firebase başlatılamazsa (ör. web'de Firebase betikleri yüklenemezse)
     // uygulama çökmek yerine yerel modda açılır.
     debugPrint('Firebase başlatılamadı, yerel moda geçiliyor: $e');
-    runApp(SabahMasasiApp(store: store));
+    runApp(SabahMasasiApp(store: store, showIntro: true));
     return;
   }
   final db = FirebaseFirestore.instance;
   runApp(
     SabahMasasiApp(
       store: store,
+      showIntro: true,
       authRepository: FirebaseAuthRepository(FirebaseAuth.instance, db, store),
       socialRepositoryFor: (user) => FirestoreSocialRepository(db, user),
     ),

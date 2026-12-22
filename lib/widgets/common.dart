@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../core/theme.dart';
+import 'app_art.dart';
 
 /// Başlıklı, kâğıt görünümlü kart.
 class SectionCard extends StatelessWidget {
@@ -56,12 +57,17 @@ class StatTile extends StatelessWidget {
     super.key,
     required this.value,
     required this.label,
-    this.icon,
+    this.glyph,
+    this.art,
   });
 
   final String value;
   final String label;
-  final IconData? icon;
+  final AppGlyph? glyph;
+
+  /// Verilirse değer yerine bu çizim gösterilir (ör. ruh hâli); [value]
+  /// ekran okuyucuya okunur.
+  final AppArt? art;
 
   @override
   Widget build(BuildContext context) {
@@ -74,17 +80,21 @@ class StatTile extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          if (icon != null) Icon(icon, size: 18, color: AppColors.coffee),
-          if (icon != null) const SizedBox(height: 6),
-          Text(
-            value,
-            style: const TextStyle(
-              fontFamily: AppFonts.serif,
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-              color: AppColors.ink,
+          if (glyph != null)
+            GlyphIcon(glyph!, size: 20, color: AppColors.coffee),
+          if (glyph != null) const SizedBox(height: 6),
+          if (art != null)
+            ArtIcon(art!, size: 32, label: value)
+          else
+            Text(
+              value,
+              style: const TextStyle(
+                fontFamily: AppFonts.serif,
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                color: AppColors.ink,
+              ),
             ),
-          ),
           Text(
             label,
             style: const TextStyle(fontSize: 12, color: AppColors.muted),
@@ -124,13 +134,13 @@ class StatGrid extends StatelessWidget {
 class EmptyState extends StatelessWidget {
   const EmptyState({
     super.key,
-    required this.emoji,
+    required this.art,
     required this.title,
     required this.message,
     this.action,
   });
 
-  final String emoji;
+  final AppArt art;
   final String title;
   final String message;
   final Widget? action;
@@ -143,7 +153,7 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text(emoji, style: const TextStyle(fontSize: 44)),
+            ArtIcon(art, size: 112),
             const SizedBox(height: 12),
             Text(
               title,

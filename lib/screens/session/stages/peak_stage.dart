@@ -11,6 +11,7 @@ import '../../../state/session_controller.dart';
 import '../../library/book_cover.dart';
 import '../../library/manual_book_dialog.dart';
 import '../session_screen.dart';
+import '../../../widgets/app_art.dart';
 
 enum _PeakTab { words, reading }
 
@@ -97,12 +98,12 @@ class _PeakStageState extends State<PeakStage> {
           segments: const [
             ButtonSegment(
               value: _PeakTab.words,
-              icon: Icon(Icons.grid_on),
+              icon: GlyphIcon(AppGlyph.words),
               label: Text('Kelime avı'),
             ),
             ButtonSegment(
               value: _PeakTab.reading,
-              icon: Icon(Icons.menu_book),
+              icon: GlyphIcon(AppGlyph.library),
               label: Text('Okuma bloğu'),
             ),
           ],
@@ -160,7 +161,7 @@ class _PeakStageState extends State<PeakStage> {
       return Column(
         children: [
           const SizedBox(height: 12),
-          const Text('📖', style: TextStyle(fontSize: 40)),
+          const ArtIcon(AppArt.openBook, size: 96),
           const SizedBox(height: 8),
           const Text(
             'Şu an okuduğun bir kitap yok. Elindeki kitabı ekle, '

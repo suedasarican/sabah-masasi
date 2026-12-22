@@ -10,6 +10,7 @@ import '../../state/auth_provider.dart';
 import '../../state/routine_provider.dart';
 import '../../widgets/common.dart';
 import 'groups_screen.dart' show TextPromptDialog;
+import '../../widgets/app_art.dart';
 
 /// Bir grubun sayfası: bugünün masası (skorlar) ve kitap kulübü.
 class GroupDetailScreen extends StatelessWidget {
@@ -30,7 +31,7 @@ class GroupDetailScreen extends StatelessWidget {
             body: snap.connectionState == ConnectionState.waiting
                 ? const Center(child: CircularProgressIndicator())
                 : const EmptyState(
-                    emoji: '🍂',
+                    art: AppArt.emptyChair,
                     title: 'Grup bulunamadı',
                     message: 'Bu grup silinmiş ya da artık üyesi değilsin.',
                   ),
@@ -165,8 +166,10 @@ class _TodayTab extends StatelessWidget {
             const SizedBox(height: 16),
             if (scores.isEmpty)
               const SectionCard(
-                child: Text(
-                  'Bugün masaya henüz kimse oturmadı. İlk sen ol! ☕',
+                child: ArtLine(
+                  art: AppArt.emptyChair,
+                  size: 56,
+                  text: 'Bugün masaya henüz kimse oturmadı. İlk sen ol!',
                   style: TextStyle(color: AppColors.coffee),
                 ),
               )
@@ -216,10 +219,10 @@ class _ScoreRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final medal = switch (rank) {
-      1 => '🥇',
-      2 => '🥈',
-      3 => '🥉',
-      _ => '$rank.',
+      1 => AppArt.medalGold,
+      2 => AppArt.medalSilver,
+      3 => AppArt.medalBronze,
+      _ => null,
     };
     final details = [
       '${score.puzzles} bulmaca',
@@ -233,7 +236,11 @@ class _ScoreRow extends StatelessWidget {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       leading: SizedBox(
         width: 32,
-        child: Center(child: Text(medal, style: const TextStyle(fontSize: 20))),
+        child: Center(
+          child: medal == null
+              ? Text('$rank.', style: const TextStyle(fontSize: 18))
+              : ArtIcon(medal, size: 32, label: '$rank. sıra'),
+        ),
       ),
       title: Text(
         isMe ? '$name (sen)' : name,
@@ -256,7 +263,7 @@ class _ClubTab extends StatelessWidget {
     final book = group.book;
     if (book == null) {
       return EmptyState(
-        emoji: '📚',
+        art: AppArt.books,
         title: 'Ortak kitap seçilmedi',
         message:
             'Birlikte okuyacağınız kitabı seçin. Herkes kaldığı sayfayı '
@@ -264,7 +271,7 @@ class _ClubTab extends StatelessWidget {
         action: FilledButton.icon(
           key: const Key('club-pick-book'),
           onPressed: () => _pickBook(context, social),
-          icon: const Icon(Icons.menu_book),
+          icon: const GlyphIcon(AppGlyph.library),
           label: const Text('Kitap seç'),
         ),
       );
@@ -306,7 +313,7 @@ class _ClubTab extends StatelessWidget {
                   OutlinedButton.icon(
                     key: const Key('club-my-page'),
                     onPressed: () => _updatePage(context, social, myPage ?? 0),
-                    icon: const Icon(Icons.bookmark_outline),
+                    icon: const GlyphIcon(AppGlyph.bookmark),
                     label: Text(
                       myPage == null
                           ? 'Kaldığım sayfayı paylaş'
@@ -513,8 +520,11 @@ class _NotesSectionState extends State<_NotesSection> {
             InkWell(
               key: Key('note-reveal-${note.id}'),
               onTap: () => setState(() => _revealed.add(note.id)),
-              child: const Text(
-                '🙈 Henüz o sayfaya gelmedin. Yine de görmek için dokun.',
+              child: const ArtLine(
+                art: AppArt.spoiler,
+                size: 24,
+                alignment: MainAxisAlignment.start,
+                text: 'Henüz o sayfaya gelmedin. Yine de görmek için dokun.',
                 style: TextStyle(
                   color: AppColors.coffee,
                   fontStyle: FontStyle.italic,

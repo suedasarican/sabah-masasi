@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme.dart';
 import 'sudoku.dart';
+import '../../widgets/app_art.dart';
 
 /// Oynanabilir Sudoku. Hücreye dokunup alttaki tuş takımından rakam seçilir.
 /// Kurallara aykırı rakamlar kırmızı gösterilir; bulmaca çözülünce
@@ -139,8 +140,9 @@ class _SudokuGameState extends State<SudokuGame> {
         if (_solved)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 8),
-            child: Text(
-              'Tebrikler, zihnin ısındı! ☕',
+            child: ArtLine(
+              art: AppArt.warmup,
+              text: 'Tebrikler, zihnin ısındı!',
               style: TextStyle(
                 fontFamily: AppFonts.serif,
                 fontSize: 18,
@@ -182,7 +184,7 @@ class _SudokuGameState extends State<SudokuGame> {
               const SizedBox(width: 12),
               TextButton.icon(
                 onPressed: _hint,
-                icon: const Icon(Icons.lightbulb_outline, size: 18),
+                icon: const GlyphIcon(AppGlyph.hint, size: 18),
                 label: const Text('İpucu'),
               ),
             ],

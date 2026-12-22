@@ -6,6 +6,7 @@ import '../../core/theme.dart';
 import '../../models/journal_entry.dart';
 import '../../state/journal_provider.dart';
 import '../../widgets/common.dart';
+import '../../widgets/app_art.dart';
 
 /// Serbest yazım günlüğü: sabah seanslarında yazılan sayfalar.
 class JournalScreen extends StatelessWidget {
@@ -27,7 +28,7 @@ class JournalScreen extends StatelessWidget {
       ),
       body: entries.isEmpty
           ? const EmptyState(
-              emoji: '🌿',
+              art: AppArt.cooldown,
               title: 'Günlüğün henüz boş',
               message:
                   'Sabah seansının Soğuma aşamasında yazdıkların burada birikir. '
@@ -63,7 +64,7 @@ class _EntryCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Text(entry.mood.emoji, style: const TextStyle(fontSize: 22)),
+                  ArtIcon(entry.mood.art, size: 30, label: entry.mood.label),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
@@ -141,9 +142,13 @@ class _EntryDetailScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          Text(
-            '${entry.mood.emoji}  ${entry.mood.label} · '
-            '${DateFormat('HH:mm', 'tr_TR').format(entry.createdAt)}',
+          ArtLine(
+            art: entry.mood.art,
+            size: 32,
+            alignment: MainAxisAlignment.start,
+            text:
+                '${entry.mood.label} · '
+                '${DateFormat('HH:mm', 'tr_TR').format(entry.createdAt)}',
             style: const TextStyle(color: AppColors.muted),
           ),
           if (entry.prompt != null) ...[
@@ -251,7 +256,9 @@ class _NewEntryScreenState extends State<_NewEntryScreen> {
               children: [
                 for (final m in Mood.values)
                   ChoiceChip(
-                    label: Text('${m.emoji} ${m.label}'),
+                    avatar: ArtIcon(m.art, size: 24),
+                    showCheckmark: false,
+                    label: Text(m.label),
                     selected: _mood == m,
                     onSelected: (_) => setState(() => _mood = m),
                   ),

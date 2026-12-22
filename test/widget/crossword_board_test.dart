@@ -52,7 +52,7 @@ void main() {
       await typeWord(tester, w);
     }
     expect(solved, hasLength(1));
-    expect(find.text('Tebrikler, çengel tamam! ☕'), findsOneWidget);
+    expect(find.text('Tebrikler, çengel tamam!'), findsOneWidget);
   });
 
   testWidgets('yanlış harf bulmacayı bitirmez; sil ve ipucu çalışır', (

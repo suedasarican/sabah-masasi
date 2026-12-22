@@ -7,6 +7,7 @@ import '../../data/social_repository.dart';
 import '../../models/social.dart';
 import '../../widgets/common.dart';
 import 'group_detail_screen.dart';
+import '../../widgets/app_art.dart';
 
 /// Gruplar sekmesi: arkadaşlarla kurulan masalar.
 class GroupsScreen extends StatelessWidget {
@@ -28,7 +29,7 @@ class _Offline extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return const EmptyState(
-      emoji: '🫖',
+      art: AppArt.teapot,
       title: 'Gruplar çevrimiçi çalışır',
       message:
           'Arkadaşlarınla aynı günün bulmacasını çözmek ve kitap kulübü kurmak '
@@ -50,7 +51,7 @@ class _GroupList extends StatelessWidget {
       builder: (context, snap) {
         if (snap.hasError) {
           return EmptyState(
-            emoji: '📡',
+            art: AppArt.offline,
             title: 'Gruplar yüklenemedi',
             message: 'Bağlantını kontrol edip tekrar dene.\n(${snap.error})',
           );
@@ -83,7 +84,7 @@ class _GroupList extends StatelessWidget {
                   child: OutlinedButton.icon(
                     key: const Key('group-join'),
                     onPressed: () => _join(context),
-                    icon: const Icon(Icons.vpn_key_outlined),
+                    icon: const GlyphIcon(AppGlyph.key),
                     label: const Text('Koda katıl'),
                   ),
                 ),
@@ -179,7 +180,7 @@ class _GroupTile extends StatelessWidget {
         ),
         subtitle: Text(
           '${group.members.length} kişi'
-          '${book == null ? '' : ' · 📖 ${book.title}'}',
+          '${book == null ? '' : ' · ${book.title}'}',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),

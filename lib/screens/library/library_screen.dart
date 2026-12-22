@@ -9,6 +9,7 @@ import 'book_cover.dart';
 import 'book_detail_sheet.dart';
 import 'book_search_screen.dart';
 import '../quotes/quotes_screen.dart';
+import '../../widgets/app_art.dart';
 
 /// Kitaplık: Okunuyor / Okunacak / Bitti sekmeleri.
 class LibraryScreen extends StatelessWidget {
@@ -83,10 +84,10 @@ class _BookList extends StatelessWidget {
   Widget build(BuildContext context) {
     if (books.isEmpty) {
       return EmptyState(
-        emoji: switch (status) {
-          BookStatus.reading => '📖',
-          BookStatus.toRead => '📚',
-          BookStatus.finished => '🏁',
+        art: switch (status) {
+          BookStatus.reading => AppArt.openBook,
+          BookStatus.toRead => AppArt.books,
+          BookStatus.finished => AppArt.finished,
         },
         title: switch (status) {
           BookStatus.reading => 'Şu an okuduğun kitap yok',

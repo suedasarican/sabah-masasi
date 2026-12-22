@@ -1,14 +1,13 @@
 /// Sabah seansının dört aşaması.
 enum SessionStage {
-  warmup('Isınma', 'Zihni uyandıran küçük bir bulmaca', '☕'),
-  focus('Odaklanma', 'Günün sorusu ve günün 3 işi', '🎯'),
-  peak('Zirve', 'Kelime avı ve okuma bloğu', '🔥'),
-  cooldown('Soğuma', 'Serbest yazım ve ruh hâli', '🌿');
+  warmup('Isınma', 'Zihni uyandıran küçük bir bulmaca'),
+  focus('Odaklanma', 'Günün sorusu ve günün 3 işi'),
+  peak('Zirve', 'Kelime avı ve okuma bloğu'),
+  cooldown('Soğuma', 'Serbest yazım ve ruh hâli');
 
-  const SessionStage(this.title, this.subtitle, this.emoji);
+  const SessionStage(this.title, this.subtitle);
   final String title;
   final String subtitle;
-  final String emoji;
 }
 
 /// Seans uzunluğu seçenekleri ve aşamalara ayrılan dakikalar.

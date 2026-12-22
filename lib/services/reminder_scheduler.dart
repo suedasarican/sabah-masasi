@@ -105,7 +105,7 @@ class LocalReminderScheduler implements ReminderScheduler {
     await _plugin.cancel(id: _id);
     await _plugin.zonedSchedule(
       id: _id,
-      title: 'Sabah masan hazır ☕',
+      title: 'Sabah masan hazır',
       body: 'Telefonu bir kenara bırakmadan önce bugünün menüsüne bak.',
       scheduledDate: nextInstanceOf(hour, minute, tz.TZDateTime.now(tz.local)),
       notificationDetails: const NotificationDetails(

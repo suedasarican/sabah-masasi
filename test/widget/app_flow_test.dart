@@ -113,7 +113,7 @@ void main() {
 
     // Özet ekranı.
     expect(find.text('Afiyet olsun!'), findsOneWidget);
-    expect(find.text('🤩'), findsOneWidget);
+    expect(find.bySemanticsLabel('Harika'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.byKey(const Key('summary-done')),
       200,
@@ -123,7 +123,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // Bugün ekranı güncellendi: seans tamam, işler listede, seri başladı.
-    expect(find.text('Bugünkü kahvaltın tamam ☕'), findsOneWidget);
+    expect(find.text('Bugünkü kahvaltın tamam'), findsOneWidget);
     expect(find.text('1 günlük seri'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Final raporunu bitir'),
@@ -168,7 +168,7 @@ void main() {
     await tester.enterText(find.byKey(const Key('login-password')), 'kahve123');
     await tester.tap(find.byKey(const Key('login-submit')));
     await tester.pumpAndSettle();
-    expect(find.text('Bugünkü kahvaltın tamam ☕'), findsOneWidget);
+    expect(find.text('Bugünkü kahvaltın tamam'), findsOneWidget);
   });
 
   testWidgets('yanlış şifreyle giriş hata gösterir', (tester) async {
@@ -369,12 +369,12 @@ void main() {
       await _pumpFrames(tester, 10);
       await tester.tap(find.byKey(const Key('paper-sudoku')));
       await tester.tap(find.byKey(const Key('paper-seating')));
-      await tester.tap(find.text('😊 İyi'));
+      await tester.tap(find.text('İyi'));
       await tester.pump();
       await tester.tap(find.byKey(const Key('paper-save')));
       await _pumpFrames(tester, 10);
 
-      expect(find.text('Bugünkü kahvaltın tamam ☕'), findsOneWidget);
+      expect(find.text('Bugünkü kahvaltın tamam'), findsOneWidget);
       expect(find.text('1 günlük seri'), findsOneWidget);
       // Seans bitmiş ama iş yazılmamış: kart ona göre konuşur.
       await tester.scrollUntilVisible(

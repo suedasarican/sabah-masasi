@@ -7,6 +7,7 @@ import '../../../state/journal_provider.dart';
 import '../../../state/routine_provider.dart';
 import '../../../state/session_controller.dart';
 import '../session_screen.dart';
+import '../../../widgets/app_art.dart';
 
 /// Soğuma: serbest yazım ve ruh hâli. Yazılanlar yalnızca kullanıcının
 /// kendi günlüğüne kaydedilir.
@@ -76,12 +77,12 @@ class _CooldownStageState extends State<CooldownStage> {
                   onTap: () => setState(() => _mood = m),
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 150),
-                    padding: const EdgeInsets.all(10),
+                    padding: const EdgeInsets.all(5),
                     decoration: BoxDecoration(
                       color: _mood == m ? AppColors.latte : Colors.transparent,
                       borderRadius: BorderRadius.circular(16),
                     ),
-                    child: Text(m.emoji, style: const TextStyle(fontSize: 30)),
+                    child: ArtIcon(m.art, size: 46, label: m.label),
                   ),
                 ),
               ),
@@ -123,9 +124,11 @@ class _CooldownStageState extends State<CooldownStage> {
           ),
         ),
         const SizedBox(height: 6),
-        Text(
-          '$_wordCount kelime · yalnızca sen görebilirsin 🔒',
-          textAlign: TextAlign.end,
+        ArtLine(
+          art: AppArt.lock,
+          size: 18,
+          alignment: MainAxisAlignment.end,
+          text: '$_wordCount kelime · yalnızca sen görebilirsin',
           style: const TextStyle(color: AppColors.muted, fontSize: 12),
         ),
       ],

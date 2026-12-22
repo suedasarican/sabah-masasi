@@ -10,6 +10,7 @@ import '../../state/library_provider.dart';
 import '../../widgets/common.dart';
 import 'book_cover.dart';
 import 'manual_book_dialog.dart';
+import '../../widgets/app_art.dart';
 
 /// Kitap arama ekranı. API isteği asenkron yapılır ve sonuç
 /// FutureBuilder ile yükleniyor / hata / sonuç durumlarına göre çizilir.
@@ -114,7 +115,7 @@ class _BookSearchScreenState extends State<BookSearchScreen> {
           Expanded(
             child: _results == null
                 ? const EmptyState(
-                    emoji: '🔎',
+                    art: AppArt.search,
                     title: 'Hangi kitabı okuyorsun?',
                     message: 'Adını ya da yazarını yaz. Bulamazsan "Elle ekle" ile ekleyebilirsin.',
                   )
@@ -126,7 +127,7 @@ class _BookSearchScreenState extends State<BookSearchScreen> {
                       }
                       if (snapshot.hasError) {
                         return EmptyState(
-                          emoji: '📡',
+                          art: AppArt.offline,
                           title: 'Arama yapılamadı',
                           message: snapshot.error.toString(),
                           action: OutlinedButton(
@@ -138,7 +139,7 @@ class _BookSearchScreenState extends State<BookSearchScreen> {
                       final results = snapshot.data ?? const [];
                       if (results.isEmpty) {
                         return EmptyState(
-                          emoji: '🤔',
+                          art: AppArt.notFound,
                           title: 'Sonuç bulunamadı',
                           message:
                               'Farklı bir arama dene ya da kitabı elle ekle.',

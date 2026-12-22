@@ -17,6 +17,7 @@ import '../../widgets/common.dart';
 import '../corner/coffee_corner_screen.dart';
 import '../paper/paper_screen.dart';
 import '../session/session_screen.dart';
+import '../../widgets/app_art.dart';
 
 /// "Bugün" ekranı: selamlama, seri, günün menüsü ve günün 3 işi.
 class TodayScreen extends StatelessWidget {
@@ -86,7 +87,7 @@ class _MenuCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              doneToday ? 'Bugünkü kahvaltın tamam ☕' : 'Bugünün menüsü',
+              doneToday ? 'Bugünkü kahvaltın tamam' : 'Bugünün menüsü',
               style: const TextStyle(
                 fontFamily: AppFonts.serif,
                 fontSize: 22,
@@ -98,15 +99,26 @@ class _MenuCard extends StatelessWidget {
             for (final stage in SessionStage.values)
               Padding(
                 padding: const EdgeInsets.only(bottom: 6),
-                child: Text(
-                  '${stage.emoji}  ${stage.title} · ${_stageDetail(stage, content.wordTheme.key)}',
-                  style: const TextStyle(color: AppColors.foam, fontSize: 14),
+                child: Row(
+                  children: [
+                    _StageBadge(stage),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        '${stage.title} · ${_stageDetail(stage, content.wordTheme.key)}',
+                        style: const TextStyle(
+                          color: AppColors.foam,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             const SizedBox(height: 14),
             Text(
               doneToday
-                  ? 'İstersen bir tur daha yapabilirsin. Ama telefonu bırakmak da bir seçenek. 🌿'
+                  ? 'İstersen bir tur daha yapabilirsin. Ama telefonu bırakmak da bir seçenek.'
                   : 'Telefonunu sessize al, bir fincan hazırla ve başla.',
               style: const TextStyle(color: AppColors.latte, fontSize: 13),
             ),
@@ -129,7 +141,7 @@ class _MenuCard extends StatelessWidget {
               child: TextButton.icon(
                 key: const Key('go-paper'),
                 style: TextButton.styleFrom(foregroundColor: AppColors.latte),
-                icon: const Icon(Icons.print_outlined, size: 18),
+                icon: const GlyphIcon(AppGlyph.paper, size: 18),
                 label: const Text('Ekransız mı? Kâğıda geç'),
                 onPressed: () => _goPaper(context),
               ),
@@ -219,6 +231,25 @@ class _MenuCard extends StatelessWidget {
     await Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => PaperScreen(length: length)));
   }
+}
+
+/// Koyu kartta çizimlerin espresso konturu kaybolmasın diye kâğıt zemin.
+class _StageBadge extends StatelessWidget {
+  const _StageBadge(this.stage);
+
+  final SessionStage stage;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 34,
+    height: 34,
+    padding: const EdgeInsets.all(4),
+    decoration: BoxDecoration(
+      color: AppColors.cream,
+      borderRadius: BorderRadius.circular(11),
+    ),
+    child: ArtIcon(stage.art, size: 26),
+  );
 }
 
 class _StreakCard extends StatelessWidget {

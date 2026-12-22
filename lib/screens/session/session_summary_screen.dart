@@ -8,6 +8,7 @@ import '../../models/session.dart';
 import '../../state/routine_provider.dart';
 import '../../widgets/coffee_cup.dart';
 import '../../widgets/common.dart';
+import '../../widgets/app_art.dart';
 
 /// Seans sonu özeti. Kullanıcıyı uygulamada tutmak yerine telefonu
 /// bırakmaya davet eder.
@@ -35,7 +36,7 @@ class SessionSummaryScreen extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               stats.currentStreak > 1
-                  ? '${stats.currentStreak} gündür sabahları kendine ayırıyorsun. 🔥'
+                  ? '${stats.currentStreak} gündür sabahları kendine ayırıyorsun.'
                   : 'Zihnin uyandı. Yarın sabah görüşmek üzere.',
               textAlign: TextAlign.center,
               style: const TextStyle(color: AppColors.muted),
@@ -44,17 +45,17 @@ class SessionSummaryScreen extends StatelessWidget {
             StatGrid(
               children: [
                 StatTile(
-                  icon: Icons.timer_outlined,
+                  glyph: AppGlyph.timer,
                   value: formatDuration(record.activeSeconds),
                   label: 'Seans süresi',
                 ),
                 StatTile(
-                  icon: Icons.extension_outlined,
+                  glyph: AppGlyph.puzzle,
                   value: '${record.puzzlesSolved}/3',
                   label: 'Çözülen bulmaca',
                 ),
                 StatTile(
-                  icon: Icons.grid_3x3,
+                  glyph: AppGlyph.sudoku,
                   value: record.sudokuSolved
                       ? formatClock(record.sudokuSeconds)
                       : '—',
@@ -63,25 +64,28 @@ class SessionSummaryScreen extends StatelessWidget {
                       : 'Sudoku çözülmedi',
                 ),
                 StatTile(
-                  icon: Icons.search,
+                  glyph: AppGlyph.words,
                   value: '${record.wordsFound}/${record.wordsTotal}',
                   label: 'Bulunan kelime',
                 ),
                 StatTile(
-                  icon: Icons.menu_book_outlined,
+                  glyph: AppGlyph.library,
                   value: '${record.pagesRead}',
                   label: 'Okunan sayfa',
                 ),
                 StatTile(
-                  icon: Icons.edit_note,
+                  glyph: AppGlyph.journal,
                   value: '${record.journalWords}',
                   label: 'Yazılan kelime',
                 ),
                 StatTile(
-                  icon: Icons.mood,
+                  glyph: AppGlyph.mood,
                   value: record.moodScore == null
                       ? '—'
-                      : Mood.fromScore(record.moodScore!).emoji,
+                      : Mood.fromScore(record.moodScore!).label,
+                  art: record.moodScore == null
+                      ? null
+                      : Mood.fromScore(record.moodScore!).art,
                   label: 'Ruh hâli',
                 ),
               ],
@@ -89,9 +93,12 @@ class SessionSummaryScreen extends StatelessWidget {
             const SizedBox(height: 24),
             const SectionCard(
               color: AppColors.sageLight,
-              child: Text(
-                '🌿 Şimdi telefonu bırakma zamanı. Günün 3 işini "Bugün" '
-                'ekranında işaretleyebilirsin; ama önce kahveni bitir.',
+              child: ArtLine(
+                art: AppArt.phoneAway,
+                size: 52,
+                text:
+                    'Şimdi telefonu bırakma zamanı. Günün 3 işini "Bugün" '
+                    'ekranında işaretleyebilirsin; ama önce kahveni bitir.',
                 style: TextStyle(height: 1.4),
               ),
             ),

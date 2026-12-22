@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme.dart';
 import '../word_search/word_search.dart' show GridPos;
 import 'crossword.dart';
+import '../../widgets/app_art.dart';
 
 /// Oynanabilir çengel bulmaca. Hücreye dokunulur, harf alttaki Türkçe
 /// klavyeden girilir. Aynı hücreye tekrar dokunmak yönü değiştirir.
@@ -149,9 +150,9 @@ class _CrosswordGameState extends State<CrosswordGame> {
         if (_solved)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 8),
-            child: Text(
-              'Tebrikler, çengel tamam! ☕',
-              textAlign: TextAlign.center,
+            child: ArtLine(
+              art: AppArt.warmup,
+              text: 'Tebrikler, çengel tamam!',
               style: TextStyle(
                 fontFamily: AppFonts.serif,
                 fontSize: 18,
@@ -208,7 +209,7 @@ class _CrosswordGameState extends State<CrosswordGame> {
               TextButton.icon(
                 key: const Key('cw-hint'),
                 onPressed: _hint,
-                icon: const Icon(Icons.lightbulb_outline, size: 18),
+                icon: const GlyphIcon(AppGlyph.hint, size: 18),
                 label: const Text('İpucu'),
               ),
             ],

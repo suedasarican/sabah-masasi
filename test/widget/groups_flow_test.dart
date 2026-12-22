@@ -147,7 +147,7 @@ void main() {
     // Bir dakikadan kısa seans "0 dk" değil "<1 dk" görünür.
     expect(find.textContaining('Sudoku 08:20 · <1 dk'), findsOneWidget);
     expect(find.textContaining('2 bulmaca · Sudoku 04:20'), findsOneWidget);
-    expect(find.text('🥇'), findsOneWidget);
+    expect(find.bySemanticsLabel('1. sıra'), findsOneWidget);
     expect(find.textContaining('Henüz masaya oturmayanlar'), findsNothing);
 
     // Kitap kulübü.

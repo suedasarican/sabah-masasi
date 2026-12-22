@@ -13,6 +13,7 @@ import '../../state/library_provider.dart';
 import '../../state/routine_provider.dart';
 import '../../widgets/common.dart';
 import '../corner/coffee_corner_screen.dart';
+import '../../widgets/app_art.dart';
 
 /// Profil ve istatistikler.
 class ProfileScreen extends StatelessWidget {
@@ -95,8 +96,8 @@ class ProfileScreen extends StatelessWidget {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
               ),
-              leading: const Icon(
-                Icons.calendar_view_month_outlined,
+              leading: const GlyphIcon(
+                AppGlyph.calendar,
                 color: AppColors.coffee,
               ),
               title: const Text(
@@ -120,55 +121,56 @@ class ProfileScreen extends StatelessWidget {
             child: StatGrid(
               children: [
                 StatTile(
-                  icon: Icons.local_cafe_outlined,
+                  glyph: AppGlyph.cup,
                   value: '${stats.totalSessions}',
                   label: 'Sabah seansı',
                 ),
                 StatTile(
-                  icon: Icons.timer_outlined,
+                  glyph: AppGlyph.timer,
                   value: formatDuration(stats.totalSeconds),
                   label: 'Toplam süre',
                 ),
                 StatTile(
-                  icon: Icons.local_fire_department_outlined,
+                  glyph: AppGlyph.flame,
                   value: '${stats.currentStreak}',
                   label: 'Güncel seri',
                 ),
                 StatTile(
-                  icon: Icons.emoji_events_outlined,
+                  glyph: AppGlyph.trophy,
                   value: '${stats.bestStreak}',
                   label: 'En uzun seri',
                 ),
                 StatTile(
-                  icon: Icons.grid_3x3,
+                  glyph: AppGlyph.puzzle,
                   value: '${stats.puzzlesSolved}',
                   label: 'Çözülen bulmaca',
                 ),
                 StatTile(
-                  icon: Icons.search,
+                  glyph: AppGlyph.words,
                   value: '${stats.wordsFound}',
                   label: 'Bulunan kelime',
                 ),
                 StatTile(
-                  icon: Icons.menu_book_outlined,
+                  glyph: AppGlyph.library,
                   value: '${stats.pagesRead}',
                   label: 'Okunan sayfa',
                 ),
                 StatTile(
-                  icon: Icons.bookmark_added_outlined,
+                  glyph: AppGlyph.bookmark,
                   value: '$finishedBooks',
                   label: 'Bitirilen kitap',
                 ),
                 StatTile(
-                  icon: Icons.edit_note,
+                  glyph: AppGlyph.journal,
                   value: '${stats.journalWords}',
                   label: 'Yazılan kelime',
                 ),
                 StatTile(
-                  icon: Icons.mood,
+                  glyph: AppGlyph.mood,
                   value: mood == null
                       ? '—'
-                      : Mood.fromScore(mood.round()).emoji,
+                      : Mood.fromScore(mood.round()).label,
+                  art: mood == null ? null : Mood.fromScore(mood.round()).art,
                   label: 'Ortalama ruh hâli',
                 ),
               ],
@@ -374,7 +376,7 @@ class _ReminderCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.alarm, color: AppColors.coffee),
+                const GlyphIcon(AppGlyph.alarm, color: AppColors.coffee),
                 const SizedBox(width: 12),
                 const Expanded(
                   child: Text(

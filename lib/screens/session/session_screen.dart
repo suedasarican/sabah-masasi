@@ -12,6 +12,7 @@ import 'stages/cooldown_stage.dart';
 import 'stages/focus_stage.dart';
 import 'stages/peak_stage.dart';
 import 'stages/warmup_stage.dart';
+import '../../widgets/app_art.dart';
 
 /// Aşama widget'larının, bir sonraki aşamaya geçmeden önce verilerini
 /// kaydedebilmesi için kullanılan kanca.
@@ -191,9 +192,11 @@ class _Header extends StatelessWidget {
                 icon: const Icon(Icons.close),
                 onPressed: onClose,
               ),
+              ArtIcon(c.stage.art, size: 34),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  '${c.stage.emoji}  ${c.stage.title}',
+                  c.stage.title,
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
               ),

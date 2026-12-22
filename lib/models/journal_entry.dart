@@ -1,14 +1,13 @@
 /// Ruh hâli seçenekleri (Soğuma aşamasında seçilir).
 enum Mood {
-  low(1, '😔', 'Yorgun'),
-  meh(2, '😐', 'Durgun'),
-  ok(3, '🙂', 'İdare eder'),
-  good(4, '😊', 'İyi'),
-  great(5, '🤩', 'Harika');
+  low(1, 'Yorgun'),
+  meh(2, 'Durgun'),
+  ok(3, 'İdare eder'),
+  good(4, 'İyi'),
+  great(5, 'Harika');
 
-  const Mood(this.score, this.emoji, this.label);
+  const Mood(this.score, this.label);
   final int score;
-  final String emoji;
   final String label;
 
   static Mood fromScore(int score) =>

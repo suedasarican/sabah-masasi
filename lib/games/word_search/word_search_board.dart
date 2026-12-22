@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme.dart';
 import 'word_search.dart';
+import '../../widgets/app_art.dart';
 
 /// Oynanabilir kelime avı. Kelimenin ilk harfine, sonra son harfine dokunarak
 /// ya da parmağını harflerin üzerinde sürükleyerek kelime seçilir.
@@ -176,8 +177,9 @@ class _WordSearchGameState extends State<WordSearchGame> {
         ),
         if (_found.length == _p.words.length) ...[
           const SizedBox(height: 12),
-          const Text(
-            'Hepsini buldun! 🔥',
+          const ArtLine(
+            art: AppArt.peak,
+            text: 'Hepsini buldun!',
             style: TextStyle(
               fontFamily: AppFonts.serif,
               fontSize: 18,

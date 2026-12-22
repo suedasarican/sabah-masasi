@@ -7,6 +7,7 @@ import '../../../games/crossword/crossword_board.dart';
 import '../../../games/seating/seating_board.dart';
 import '../../../games/sudoku/sudoku_board.dart';
 import '../../../state/session_controller.dart';
+import '../../../widgets/app_art.dart';
 
 enum _WarmupTab { sudoku, crossword, seating }
 
@@ -35,17 +36,17 @@ class _WarmupStageState extends State<WarmupStage> {
           segments: const [
             ButtonSegment(
               value: _WarmupTab.sudoku,
-              icon: Icon(Icons.grid_3x3),
+              icon: GlyphIcon(AppGlyph.sudoku),
               label: Text('Sudoku'),
             ),
             ButtonSegment(
               value: _WarmupTab.crossword,
-              icon: Icon(Icons.abc),
+              icon: GlyphIcon(AppGlyph.crossword),
               label: Text('Çengel'),
             ),
             ButtonSegment(
               value: _WarmupTab.seating,
-              icon: Icon(Icons.event_seat_outlined),
+              icon: GlyphIcon(AppGlyph.seating),
               label: Text('Masa'),
             ),
           ],

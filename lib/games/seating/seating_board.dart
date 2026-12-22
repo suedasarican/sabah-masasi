@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme.dart';
 import 'seating.dart';
+import '../../widgets/app_art.dart';
 
 /// Oynanabilir "Masa düzeni". Önce bir misafire, sonra bir sandalyeye
 /// dokunulur. Dolu sandalyeye dokunmak misafiri kaldırır. Kesin olarak
@@ -93,9 +94,9 @@ class _SeatingGameState extends State<SeatingGame> {
         if (_solved)
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 6),
-            child: Text(
-              'Herkes yerini buldu, afiyet olsun! ☕',
-              textAlign: TextAlign.center,
+            child: ArtLine(
+              art: AppArt.teapot,
+              text: 'Herkes yerini buldu, afiyet olsun!',
               style: TextStyle(
                 fontFamily: AppFonts.serif,
                 fontSize: 18,

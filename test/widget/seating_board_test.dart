@@ -38,7 +38,7 @@ void main() {
       await seat(tester, g, puzzle.solution[g]);
     }
     expect(solved, hasLength(1));
-    expect(find.text('Herkes yerini buldu, afiyet olsun! ☕'), findsOneWidget);
+    expect(find.text('Herkes yerini buldu, afiyet olsun!'), findsOneWidget);
   });
 
   testWidgets(

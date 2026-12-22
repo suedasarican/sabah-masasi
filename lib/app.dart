@@ -14,6 +14,7 @@ import 'models/social.dart';
 import 'screens/auth/login_screen.dart';
 import 'services/reminder_scheduler.dart';
 import 'screens/home/home_shell.dart';
+import 'screens/intro/intro_screen.dart';
 import 'state/auth_provider.dart';
 import 'state/cup_provider.dart';
 import 'state/journal_provider.dart';
@@ -21,6 +22,7 @@ import 'state/library_provider.dart';
 import 'state/quote_provider.dart';
 import 'state/reminder_provider.dart';
 import 'state/routine_provider.dart';
+import 'widgets/coffee_cup.dart';
 
 class SabahMasasiApp extends StatelessWidget {
   const SabahMasasiApp({
@@ -30,6 +32,7 @@ class SabahMasasiApp extends StatelessWidget {
     this.reminderScheduler,
     this.authRepository,
     this.socialRepositoryFor,
+    this.showIntro = false,
   });
 
   final LocalStore store;
@@ -44,6 +47,9 @@ class SabahMasasiApp extends StatelessWidget {
   /// Firebase ayarlıysa giriş yapan kullanıcı için sosyal depo. Null ise
   /// Gruplar sekmesi çevrimdışı uyarısı gösterir.
   final SocialRepository Function(AppUser user)? socialRepositoryFor;
+
+  /// İlk açılışta karşılama sayfaları gösterilsin mi? (bkz. [IntroScreen])
+  final bool showIntro;
 
   @override
   Widget build(BuildContext context) {
@@ -78,21 +84,42 @@ class SabahMasasiApp extends StatelessWidget {
         // Kullanıcı provider'ları Navigator'ın ÜSTÜNE yerleştirilir; böylece
         // sonradan açılan sayfalar (seans, kitap arama…) da onlara erişir.
         builder: (context, navigator) => _UserScope(child: navigator!),
-        home: const AuthGate(),
+        home: AuthGate(showIntro: showIntro),
       ),
     );
   }
 }
 
 /// Oturum durumuna göre giriş ekranını ya da ana ekranı gösterir.
-class AuthGate extends StatelessWidget {
-  const AuthGate({super.key});
+///
+/// Karşılama sayfaları yalnızca oturum yokken ve cihazda bir kez gösterilir.
+class AuthGate extends StatefulWidget {
+  const AuthGate({super.key, this.showIntro = false});
+
+  static const introSeenKey = 'app.introSeen';
+
+  final bool showIntro;
+
+  @override
+  State<AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<AuthGate> {
+  late bool _intro =
+      widget.showIntro &&
+      context.read<LocalStore>().readString(AuthGate.introSeenKey) == null;
+
+  void _finishIntro() {
+    context.read<LocalStore>().writeString(AuthGate.introSeenKey, '1');
+    setState(() => _intro = false);
+  }
 
   @override
   Widget build(BuildContext context) {
     return switch (context.watch<AuthProvider>().status) {
       AuthStatus.unknown => const _Splash(),
-      AuthStatus.signedOut => const LoginScreen(),
+      AuthStatus.signedOut =>
+        _intro ? IntroScreen(onDone: _finishIntro) : const LoginScreen(),
       AuthStatus.signedIn => const HomeShell(),
     };
   }
@@ -166,8 +193,20 @@ class _Splash extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
-      body: Center(child: Text('☕', style: TextStyle(fontSize: 48))),
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CoffeeCup(fill: 0.8, size: 110),
+            const SizedBox(height: 14),
+            Text(
+              'Sabah Masası',
+              style: Theme.of(context).textTheme.headlineMedium,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

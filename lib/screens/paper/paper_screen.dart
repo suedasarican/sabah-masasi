@@ -13,6 +13,7 @@ import '../../models/session.dart';
 import '../../paper/paper_menu.dart';
 import '../../state/auth_provider.dart';
 import '../../state/routine_provider.dart';
+import '../../widgets/app_art.dart';
 
 /// "Kâğıda geç": günün menüsünü yazdırılabilir PDF olarak gösterir.
 /// Sabahı tamamen ekransız geçirmek isteyen kullanıcı için.
@@ -105,7 +106,7 @@ Future<void> showPaperDoneSheet(BuildContext context, DailyMenu menu) async {
     Navigator.of(context).pop();
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
-        content: Text('Kâğıttaki sabahın kaydedildi. Afiyet olsun! ☕'),
+        content: Text('Kâğıttaki sabahın kaydedildi. Afiyet olsun!'),
       ),
     );
   }
@@ -205,7 +206,9 @@ class _PaperDoneSheetState extends State<_PaperDoneSheet> {
             children: [
               for (final m in Mood.values)
                 ChoiceChip(
-                  label: Text('${m.emoji} ${m.label}'),
+                  avatar: ArtIcon(m.art, size: 24),
+                  showCheckmark: false,
+                  label: Text(m.label),
                   selected: _mood == m,
                   onSelected: (_) => setState(() => _mood = m),
                 ),

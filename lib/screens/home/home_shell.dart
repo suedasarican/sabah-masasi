@@ -8,6 +8,7 @@ import '../journal/journal_screen.dart';
 import '../library/library_screen.dart';
 import '../profile/profile_screen.dart';
 import 'today_screen.dart';
+import '../../widgets/app_art.dart';
 
 /// Alt gezinme çubuğuyla beş ana sekme.
 class HomeShell extends StatefulWidget {
@@ -59,28 +60,23 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         onDestinationSelected: (i) => setState(() => _index = i),
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.wb_sunny_outlined),
-            selectedIcon: Icon(Icons.wb_sunny),
+            icon: GlyphIcon(AppGlyph.today),
             label: 'Bugün',
           ),
           NavigationDestination(
-            icon: Icon(Icons.menu_book_outlined),
-            selectedIcon: Icon(Icons.menu_book),
+            icon: GlyphIcon(AppGlyph.library),
             label: 'Kitaplık',
           ),
           NavigationDestination(
-            icon: Icon(Icons.edit_note_outlined),
-            selectedIcon: Icon(Icons.edit_note),
+            icon: GlyphIcon(AppGlyph.journal),
             label: 'Günlük',
           ),
           NavigationDestination(
-            icon: Icon(Icons.groups_outlined),
-            selectedIcon: Icon(Icons.groups),
+            icon: GlyphIcon(AppGlyph.groups),
             label: 'Gruplar',
           ),
           NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
+            icon: GlyphIcon(AppGlyph.profile),
             label: 'Profil',
           ),
         ],
