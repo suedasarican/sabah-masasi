@@ -44,20 +44,18 @@ class GroupDetailScreen extends StatelessWidget {
               actions: [
                 Padding(
                   padding: const EdgeInsets.only(right: 4),
-                  child: ActionChip(
-                    key: const Key('group-invite'),
-                    avatar: const Icon(Icons.copy, size: 16),
-                    label: Text(group.code),
-                    tooltip: 'Davet kodunu kopyala',
-                    onPressed: () async {
-                      await Clipboard.setData(ClipboardData(text: group.code));
-                      if (context.mounted) {
-                        showSnack(
-                          context,
-                          'Davet kodu kopyalandı: ${group.code}',
-                        );
-                      }
-                    },
+                  child: Semantics(
+                    button: true,
+                    label: 'Davet kodu ${group.code}, kopyala',
+                    excludeSemantics: true,
+                    onTap: () => _copyCode(context, group.code),
+                    child: ActionChip(
+                      key: const Key('group-invite'),
+                      avatar: const Icon(Icons.copy, size: 16),
+                      label: Text(group.code),
+                      tooltip: 'Davet kodunu kopyala',
+                      onPressed: () => _copyCode(context, group.code),
+                    ),
                   ),
                 ),
                 PopupMenuButton<String>(
@@ -85,6 +83,22 @@ class GroupDetailScreen extends StatelessWidget {
         );
       },
     );
+  }
+
+  Future<void> _copyCode(BuildContext context, String code) async {
+    var copied = true;
+    try {
+      await Clipboard.setData(ClipboardData(text: code));
+    } catch (_) {
+      // Tarayıcı pano iznini vermezse kod yine de gösterilir.
+      copied = false;
+    }
+    if (context.mounted) {
+      showSnack(
+        context,
+        copied ? 'Davet kodu kopyalandı: $code' : 'Davet kodu: $code',
+      );
+    }
   }
 
   Future<void> _leave(
@@ -166,6 +180,7 @@ class _TodayTab extends StatelessWidget {
                       _ScoreRow(
                         rank: i + 1,
                         score: scores[i],
+                        name: group.members[scores[i].uid] ?? scores[i].name,
                         isMe: scores[i].uid == me,
                       ),
                   ],
@@ -189,11 +204,13 @@ class _ScoreRow extends StatelessWidget {
   const _ScoreRow({
     required this.rank,
     required this.score,
+    required this.name,
     required this.isMe,
   });
 
   final int rank;
   final DailyScore score;
+  final String name;
   final bool isMe;
 
   @override
@@ -207,7 +224,7 @@ class _ScoreRow extends StatelessWidget {
     final details = [
       '${score.puzzles} bulmaca',
       if (score.sudokuSeconds > 0) 'Sudoku ${formatClock(score.sudokuSeconds)}',
-      '${score.minutes} dk',
+      score.minutes > 0 ? '${score.minutes} dk' : '<1 dk',
       if (score.onPaper) 'kâğıtta',
     ].join(' · ');
     return ListTile(
@@ -219,7 +236,7 @@ class _ScoreRow extends StatelessWidget {
         child: Center(child: Text(medal, style: const TextStyle(fontSize: 20))),
       ),
       title: Text(
-        isMe ? '${score.name} (sen)' : score.name,
+        isMe ? '$name (sen)' : name,
         style: const TextStyle(fontWeight: FontWeight.w800),
       ),
       subtitle: Text(details),
@@ -444,6 +461,7 @@ class _NotesSectionState extends State<_NotesSection> {
               hintText: 'Bir cümle, bir düşünce… (s. ${widget.myPage})',
               suffixIcon: IconButton(
                 key: const Key('club-note-send'),
+                tooltip: 'Notu gönder',
                 icon: const Icon(Icons.send),
                 onPressed: _send,
               ),

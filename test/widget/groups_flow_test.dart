@@ -97,6 +97,17 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Sabahçılar'), findsOneWidget);
     expect(find.text(group.code), findsOneWidget);
+    // Ekran okuyucu kodu okur ve onu düğme olarak bildirir.
+    final handle = tester.ensureSemantics();
+    expect(
+      tester.getSemantics(find.byKey(const Key('group-invite'))),
+      matchesSemantics(
+        label: 'Davet kodu ${group.code}, kopyala',
+        isButton: true,
+        hasTapAction: true,
+      ),
+    );
+    handle.dispose();
     expect(find.textContaining('İlk sen ol'), findsOneWidget);
     expect(find.textContaining('Henüz masaya oturmayanlar'), findsOneWidget);
 
@@ -113,7 +124,7 @@ void main() {
         day: day,
         puzzles: 1,
         sudokuSeconds: 500,
-        minutes: 30,
+        minutes: 0,
       ),
     );
     final now = routine.now;
@@ -131,7 +142,10 @@ void main() {
     await tester.pumpAndSettle();
     final mine = db.collection('groups').doc(group.id).collection('scores');
     expect((await mine.get()).docs, hasLength(2));
-    expect(find.text('Elif (sen)'), findsOneWidget);
+    // Skor satırı grubun üye listesindeki adı kullanır.
+    expect(find.text('Elif Yılmaz (sen)'), findsOneWidget);
+    // Bir dakikadan kısa seans "0 dk" değil "<1 dk" görünür.
+    expect(find.textContaining('Sudoku 08:20 · <1 dk'), findsOneWidget);
     expect(find.textContaining('2 bulmaca · Sudoku 04:20'), findsOneWidget);
     expect(find.text('🥇'), findsOneWidget);
     expect(find.textContaining('Henüz masaya oturmayanlar'), findsNothing);
