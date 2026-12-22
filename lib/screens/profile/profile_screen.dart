@@ -6,6 +6,7 @@ import '../../core/date_utils.dart';
 import '../../core/theme.dart';
 import '../../models/book.dart';
 import '../../models/journal_entry.dart';
+import '../../data/social_repository.dart';
 import '../../state/auth_provider.dart';
 import '../../state/reminder_provider.dart';
 import '../../state/library_provider.dart';
@@ -164,8 +165,11 @@ class ProfileScreen extends StatelessWidget {
             child: const Text('Hesabı sil'),
           ),
           const SizedBox(height: 4),
-          const Text(
-            'Sabah Masası v1.0 · Verilerin bu cihazda saklanır.',
+          Text(
+            context.read<SocialRepository?>() == null
+                ? 'Sabah Masası v1.0 · Verilerin bu cihazda saklanır.'
+                : 'Sabah Masası v1.0 · Kişisel verilerin bu cihazda, grupların '
+                      'bulutta saklanır.',
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.muted, fontSize: 12),
           ),

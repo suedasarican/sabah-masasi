@@ -3,6 +3,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sabah_masasi/app.dart';
+import 'package:sabah_masasi/widgets/common.dart';
 import 'package:sabah_masasi/services/reminder_scheduler.dart';
 import 'package:sabah_masasi/data/local_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -362,6 +363,7 @@ void main() {
       await tester.tap(find.byKey(const Key('paper-done')));
       await _pumpFrames(tester, 10);
       await tester.tap(find.byKey(const Key('paper-sudoku')));
+      await tester.tap(find.byKey(const Key('paper-seating')));
       await tester.tap(find.text('😊 İyi'));
       await tester.pump();
       await tester.tap(find.byKey(const Key('paper-save')));
@@ -369,6 +371,24 @@ void main() {
 
       expect(find.text('Bugünkü kahvaltın tamam ☕'), findsOneWidget);
       expect(find.text('1 günlük seri 🔥'), findsOneWidget);
+      // Seans bitmiş ama iş yazılmamış: kart ona göre konuşur.
+      await tester.scrollUntilVisible(
+        find.textContaining('Bugün için iş yazmadın'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.textContaining('Bugün için iş yazmadın'), findsOneWidget);
+
+      await tester.tap(find.text('Profil'));
+      await tester.pumpAndSettle();
+      final puzzles = find.ancestor(
+        of: find.text('Çözülen bulmaca'),
+        matching: find.byType(StatTile),
+      );
+      expect(
+        find.descendant(of: puzzles, matching: find.text('2')),
+        findsOneWidget,
+      );
     },
   );
 }

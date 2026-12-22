@@ -97,10 +97,11 @@ class _CrosswordGameState extends State<CrosswordGame> {
     });
   }
 
+  /// Seçili hücrenin doğru harfini yazar ve harf girişi gibi bir sonraki
+  /// hücreye geçer.
   void _hint() {
     if (_solved) return;
-    setState(() => _letters[_selected] = _p.solution[_selected]!);
-    _checkSolved();
+    _type(_p.solution[_selected]!);
   }
 
   void _checkSolved() {

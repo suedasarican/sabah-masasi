@@ -4,6 +4,7 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sabah_masasi/data/social_repository.dart';
 import 'package:sabah_masasi/models/app_user.dart';
+import 'package:sabah_masasi/models/session.dart';
 import 'package:sabah_masasi/models/social.dart';
 
 AppUser user(String id, String name) => AppUser(
@@ -157,4 +158,107 @@ void main() {
       throwsA(isA<SocialException>()),
     );
   });
+
+  test('ayrılan üyenin skoru ve ilerlemesi silinir, notu kalır', () async {
+    final g = await elif.createGroup('Masa');
+    await can.joinGroup(g.code);
+    await can.shareScore(
+      const DailyScore(
+        uid: 'u2',
+        name: 'Can',
+        day: 'd',
+        puzzles: 1,
+        sudokuSeconds: 0,
+        minutes: 15,
+      ),
+    );
+    await can.updateProgress(g.id, 20);
+    await can.addNote(g.id, text: 'Not', page: 5);
+    await can.leaveGroup(g.id);
+    expect(await elif.watchScores(g.id, 'd').first, isEmpty);
+    expect(await elif.watchProgress(g.id).first, isEmpty);
+    expect(await elif.watchNotes(g.id).first, hasLength(1));
+  });
+
+  test('hesap silmede tüm gruplardan çıkılır, notlar da silinir', () async {
+    final a = await elif.createGroup('A');
+    await can.joinGroup(a.code);
+    await can.createGroup('Yalnız');
+    await can.addNote(a.id, text: 'Not', page: 5);
+    await can.leaveAllGroups();
+    expect(await can.watchGroups().first, isEmpty);
+    expect(await elif.watchNotes(a.id).first, isEmpty);
+    expect((await elif.watchGroup(a.id).first)!.members.keys, ['u1']);
+  });
+
+  test('son üye çıkınca alt koleksiyonlar da silinir', () async {
+    final g = await elif.createGroup('Tek');
+    await elif.updateProgress(g.id, 3);
+    await elif.addNote(g.id, text: 'x', page: 1);
+    await elif.shareScore(
+      const DailyScore(
+        uid: 'u1',
+        name: 'Elif',
+        day: 'd',
+        puzzles: 1,
+        sudokuSeconds: 0,
+        minutes: 1,
+      ),
+    );
+    await elif.leaveGroup(g.id);
+    for (final sub in ['scores', 'progress', 'notes']) {
+      expect(
+        (await db.collection('groups/${g.id}/$sub').get()).docs,
+        isEmpty,
+        reason: sub,
+      );
+    }
+  });
+
+  test(
+    'günün skoru tüm turlardan: en iyi bulmaca, en hızlı Sudoku, toplam süre',
+    () {
+      final day = DateTime(2026, 12, 22, 7);
+      SessionRecord rec(
+        int minute, {
+        bool sudoku = false,
+        int sec = 0,
+        bool cw = false,
+        bool paper = false,
+        int len = 15,
+      }) => SessionRecord(
+        id: '$minute',
+        startedAt: day.add(Duration(minutes: minute)),
+        finishedAt: day.add(Duration(minutes: minute + len)),
+        length: SessionLength.short,
+        sudokuSolved: sudoku,
+        sudokuSeconds: sec,
+        crosswordSolved: cw,
+        onPaper: paper,
+      );
+      final s = DailyScore.fromSessions(
+        uid: 'u1',
+        name: 'Elif',
+        day: '2026-12-22',
+        sessions: [
+          rec(0, sudoku: true, sec: 300, cw: true),
+          rec(60, sudoku: true, sec: 200, paper: true),
+          SessionRecord(
+            id: 'dün',
+            startedAt: DateTime(2026, 12, 21, 7),
+            finishedAt: DateTime(2026, 12, 21, 8),
+            length: SessionLength.long,
+            sudokuSolved: true,
+            sudokuSeconds: 50,
+            crosswordSolved: true,
+            seatingSolved: true,
+          ),
+        ],
+      );
+      expect(s.puzzles, 2);
+      expect(s.sudokuSeconds, 200);
+      expect(s.minutes, 30);
+      expect(s.onPaper, isFalse);
+    },
+  );
 }

@@ -164,9 +164,9 @@ flutter analyze
 flutter test
 ```
 
-85 Dart testi: bulmaca motorları (Sudoku, kelime avı, çengel, masa düzeni; yüzlerce tohumla tek çözüm/geçerlilik), tahtaların dokunma davranışı, seri/istatistik, yerel ve Firebase kimlik doğrulama (`firebase_auth_mocks`), gruplar/skor/kitap kulübü deposu (`fake_cloud_firestore`), hatırlatıcı, PDF menüsü, kitap arama ve **uçtan uca arayüz testleri** (kayıt → seans → sonuç; kâğıt modu; koda katılma → skor tablosu → kitap kulübü → spoiler koruması → gruptan ayrılma).
+90 Dart testi: bulmaca motorları (Sudoku, kelime avı, çengel, masa düzeni; yüzlerce tohumla tek çözüm/geçerlilik), tahtaların dokunma davranışı, seri/istatistik, yerel ve Firebase kimlik doğrulama (`firebase_auth_mocks`), gruplar/skor/kitap kulübü deposu (`fake_cloud_firestore`), hatırlatıcı, PDF menüsü, kitap arama ve **uçtan uca arayüz testleri** (kayıt → seans → sonuç; kâğıt modu; koda katılma → skor tablosu → kitap kulübü → spoiler koruması → gruptan ayrılma; ayrılınca ve hesap silinince grup verisinin temizlenmesi).
 
-Firestore **güvenlik kuralları** ayrıca gerçek Firestore emülatöründe 33 senaryoyla sınanır (başkası adına skor yazamama, üye olmayanın grubu görememesi, davet kodlarının listelenememesi vb.):
+Firestore **güvenlik kuralları** ayrıca gerçek Firestore emülatöründe 37 senaryoyla sınanır (başkası adına skor yazamama, üye olmayanın grubu görememesi, davet kodlarının listelenememesi vb.):
 
 ```bash
 cd firestore_test && npm install && npm test

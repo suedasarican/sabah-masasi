@@ -122,6 +122,8 @@ class _PaperDoneSheet extends StatefulWidget {
 
 class _PaperDoneSheetState extends State<_PaperDoneSheet> {
   bool _sudoku = false;
+  bool _crossword = false;
+  bool _seating = false;
   double _words = 0;
   Mood? _mood;
   bool _saving = false;
@@ -138,6 +140,8 @@ class _PaperDoneSheetState extends State<_PaperDoneSheet> {
         finishedAt: now,
         length: widget.menu.length,
         sudokuSolved: _sudoku,
+        crosswordSolved: _crossword,
+        seatingSolved: _seating,
         wordsFound: _words.round(),
         wordsTotal: widget.menu.wordSearch.words.length,
         moodScore: _mood?.score,
@@ -167,6 +171,20 @@ class _PaperDoneSheetState extends State<_PaperDoneSheet> {
             title: const Text('Sudoku\'yu bitirdim'),
             value: _sudoku,
             onChanged: (v) => setState(() => _sudoku = v),
+          ),
+          SwitchListTile(
+            key: const Key('paper-crossword'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Çengel bulmacayı bitirdim'),
+            value: _crossword,
+            onChanged: (v) => setState(() => _crossword = v),
+          ),
+          SwitchListTile(
+            key: const Key('paper-seating'),
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Masa düzenini çözdüm'),
+            value: _seating,
+            onChanged: (v) => setState(() => _seating = v),
           ),
           Text('Bulduğum kelime: ${_words.round()} / $total'),
           Slider(

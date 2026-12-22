@@ -84,4 +84,25 @@ void main() {
     );
     expect(solved, isEmpty);
   });
+
+  testWidgets('ipucu harfi yazar ve sonraki hücreye geçer', (tester) async {
+    await pump(tester);
+    final w = puzzle.words.first;
+    await tester.tap(find.text('${w.number}. ${w.clue} (${w.length})'));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('cw-hint')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('cw-hint')));
+    await tester.pump();
+    for (var i = 0; i < 2; i++) {
+      final c = w.cells[i];
+      expect(
+        find.descendant(
+          of: find.byKey(Key('cw-cell-${c.row}-${c.col}')),
+          matching: find.text(w.answer[i]),
+        ),
+        findsOneWidget,
+      );
+    }
+  });
 }

@@ -20,7 +20,14 @@ abstract interface class SocialRepository {
   Stream<Group?> watchGroup(String groupId);
   Future<Group> createGroup(String name);
   Future<Group> joinGroup(String code);
-  Future<void> leaveGroup(String groupId);
+
+  /// Gruptan ayrılır; kullanıcının skorları ve okuma ilerlemesi silinir.
+  /// [removeNotes] true ise notları da silinir (hesap silmede).
+  Future<void> leaveGroup(String groupId, {bool removeNotes = false});
+
+  /// Hesap silinirken: tüm gruplardan ayrılır ve kullanıcının grup verisini
+  /// (skor, ilerleme, not) siler.
+  Future<void> leaveAllGroups();
 
   /// Bugünün sonucunu kullanıcının tüm gruplarına yazar.
   Future<void> shareScore(DailyScore score);
@@ -124,17 +131,27 @@ class FirestoreSocialRepository implements SocialRepository {
   }
 
   @override
-  Future<void> leaveGroup(String groupId) async {
+  Future<void> leaveGroup(String groupId, {bool removeNotes = false}) async {
     final ref = _groups.doc(groupId);
     final doc = await ref.get();
     final data = doc.data();
     if (data == null) return;
     final memberIds = List<String>.from(data['memberIds'] as List);
     if (memberIds.length <= 1) {
-      // Son üye çıkınca grup ve davet kodu silinir.
+      // Son üye çıkınca grup tüm alt koleksiyonları ve davet koduyla silinir
+      // (Firestore bir belgeyi silince alt koleksiyonlarını silmez).
+      for (final sub in const ['scores', 'progress', 'notes']) {
+        await _deleteAll(ref.collection(sub));
+      }
       await _db.collection('invites').doc(data['code'] as String).delete();
       await ref.delete();
       return;
+    }
+    // Üyelik bitmeden kendi verisini sil (kurallar yalnızca üyeye izin verir).
+    await _deleteAll(ref.collection('scores').where('uid', isEqualTo: _me.id));
+    await ref.collection('progress').doc(_me.id).delete();
+    if (removeNotes) {
+      await _deleteAll(ref.collection('notes').where('uid', isEqualTo: _me.id));
     }
     await ref.update({
       'memberIds': FieldValue.arrayRemove([_me.id]),
@@ -143,6 +160,26 @@ class FirestoreSocialRepository implements SocialRepository {
       if (data['ownerId'] == _me.id)
         'ownerId': memberIds.firstWhere((id) => id != _me.id),
     });
+  }
+
+  @override
+  Future<void> leaveAllGroups() async {
+    final groups = await _groups
+        .where('memberIds', arrayContains: _me.id)
+        .get();
+    for (final g in groups.docs) {
+      await leaveGroup(g.id, removeNotes: true);
+    }
+  }
+
+  Future<void> _deleteAll(Query<Map<String, dynamic>> query) async {
+    final docs = await query.get();
+    if (docs.docs.isEmpty) return;
+    final batch = _db.batch();
+    for (final d in docs.docs) {
+      batch.delete(d.reference);
+    }
+    await batch.commit();
   }
 
   @override

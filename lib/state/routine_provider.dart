@@ -16,8 +16,13 @@ class RoutineProvider extends ChangeNotifier {
     this.onRecorded,
   }) : _clock = clock ?? DateTime.now;
 
-  /// Seans kaydedildikten sonra çağrılır (ör. gruplara skor gönderimi).
-  final Future<void> Function(SessionRecord record)? onRecorded;
+  /// Seans kaydedildikten sonra, tüm seans geçmişiyle çağrılır (ör. gruplara
+  /// günün skorunu göndermek için).
+  final Future<void> Function(
+    SessionRecord record,
+    List<SessionRecord> sessions,
+  )?
+  onRecorded;
 
   final UserDataRepository _repository;
   final DateTime Function() _clock;
@@ -92,6 +97,6 @@ class RoutineProvider extends ChangeNotifier {
     _sessions = [..._sessions, record];
     notifyListeners();
     await _repository.saveSessions(_sessions);
-    await onRecorded?.call(record);
+    await onRecorded?.call(record, sessions);
   }
 }

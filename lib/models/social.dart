@@ -2,6 +2,9 @@
 /// kulübü. Firestore belgelerine ve belgelerden dönüştürülürler.
 library;
 
+import '../core/date_utils.dart';
+import 'session.dart';
+
 /// Gruptaki ortak kitap.
 class ClubBook {
   const ClubBook({required this.title, this.author = '', this.pageCount = 0});
@@ -82,6 +85,36 @@ class DailyScore {
   final int sudokuSeconds;
   final int minutes;
   final bool onPaper;
+
+  /// Bir günün tüm seanslarından tek skor: en iyi bulmaca sayısı, en hızlı
+  /// Sudoku ve toplam süre. Aynı gün ikinci tur yapılınca ilk turun daha iyi
+  /// sonucu kaybolmaz.
+  static DailyScore fromSessions({
+    required String uid,
+    required String name,
+    required String day,
+    required Iterable<SessionRecord> sessions,
+  }) {
+    final today = sessions.where((s) => dayKey(s.startedAt) == day).toList();
+    final sudokuTimes = [
+      for (final s in today)
+        if (s.sudokuSolved && s.sudokuSeconds > 0) s.sudokuSeconds,
+    ];
+    return DailyScore(
+      uid: uid,
+      name: name,
+      day: day,
+      puzzles: today.fold(
+        0,
+        (m, s) => s.puzzlesSolved > m ? s.puzzlesSolved : m,
+      ),
+      sudokuSeconds: sudokuTimes.isEmpty
+          ? 0
+          : sudokuTimes.reduce((a, b) => a < b ? a : b),
+      minutes: today.fold(0, (sum, s) => sum + s.activeMinutes),
+      onPaper: today.isNotEmpty && today.every((s) => s.onPaper),
+    );
+  }
 
   Map<String, dynamic> toMap() => {
     'uid': uid,

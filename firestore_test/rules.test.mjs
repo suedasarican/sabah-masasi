@@ -55,10 +55,17 @@ await check('yeni kitapta ilerleme silinebilir', () => assertSucceeds(deleteDoc(
 await check('not yazar', () => assertSucceeds(addDoc(collection(can, 'groups/g1/notes'), { uid: 'can', name: 'Can', text: 'Güzel', page: 10, createdAt: 'x' })));
 await check('başkası adına not yazamaz', () => assertFails(addDoc(collection(can, 'groups/g1/notes'), { uid: 'elif', name: 'Elif', text: 'x', page: 1, createdAt: 'x' })));
 await check('üye olmayan not yazamaz', () => assertFails(addDoc(collection(mert, 'groups/g1/notes'), { uid: 'mert', name: 'Mert', text: 'x', page: 1, createdAt: 'x' })));
+await check('başkasının skorunu silemez', () => assertFails(deleteDoc(doc(elif, 'groups/g1/scores/2026-12-22_can'))));
+await check('ayrılırken kendi skorunu siler', async () => { await assertSucceeds(setDoc(doc(elif, 'groups/g1/scores/2026-12-22_elif'), { uid: 'elif', name: 'Elif', day: '2026-12-22', puzzles: 1, sudokuSeconds: 0, minutes: 15, onPaper: false })); await assertSucceeds(deleteDoc(doc(elif, 'groups/g1/scores/2026-12-22_elif'))); });
+await check('başkasının notunu silemez', async () => { const r = await addDoc(collection(can, 'groups/g1/notes'), { uid: 'can', name: 'Can', text: 'x', page: 1, createdAt: 'x' }); await assertFails(deleteDoc(doc(elif, r.path))); });
 await check('grup birden çok üyeyken silinemez', () => assertFails(deleteDoc(doc(elif, 'groups/g1'))));
 await check('kurucu ayrılır, sahiplik devredilir', () => assertSucceeds(updateDoc(doc(elif, 'groups/g1'), { memberIds: arrayRemove('elif'), 'members.elif': deleteField(), ownerId: 'can' })));
 await check('ayrılan artık okuyamaz', () => assertFails(getDoc(doc(elif, 'groups/g1'))));
 await check('eski sahibi davet kodunu silemez', () => assertFails(deleteDoc(doc(elif, 'invites/ABC234'))));
+await check('son üye başkalarının eski notlarını temizleyebilir', async () => {
+  await env.withSecurityRulesDisabled(async (c) => { await setDoc(doc(c.firestore(), 'groups/g1/notes/eski'), { uid: 'elif', name: 'Elif', text: 'x', page: 1, createdAt: 'x' }); });
+  await assertSucceeds(deleteDoc(doc(can, 'groups/g1/notes/eski')));
+});
 await check('son üye: davet kodu ve grup silinir', async () => { await assertSucceeds(deleteDoc(doc(can, 'invites/ABC234'))); await assertSucceeds(deleteDoc(doc(can, 'groups/g1'))); });
 
 await env.cleanup();

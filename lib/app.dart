@@ -124,7 +124,7 @@ class _UserScope extends StatelessWidget {
             repo,
             onRecorded: social == null
                 ? null
-                : (record) => _share(social, appUser, record),
+                : (record, all) => _share(social, appUser, record, all),
           )..load(),
         ),
         ChangeNotifierProvider(create: (_) => LibraryProvider(repo)..load()),
@@ -141,17 +141,15 @@ Future<void> _share(
   SocialRepository social,
   AppUser user,
   SessionRecord record,
+  List<SessionRecord> sessions,
 ) async {
   try {
     await social.shareScore(
-      DailyScore(
+      DailyScore.fromSessions(
         uid: user.id,
         name: user.firstName,
         day: dayKey(record.startedAt),
-        puzzles: record.puzzlesSolved,
-        sudokuSeconds: record.sudokuSolved ? record.sudokuSeconds : 0,
-        minutes: record.activeMinutes,
-        onPaper: record.onPaper,
+        sessions: sessions,
       ),
     );
   } catch (e) {

@@ -299,8 +299,11 @@ class _TasksCard extends StatelessWidget {
               ),
             ),
       child: plan.tasks.isEmpty
-          ? const Text(
-              'Odaklanma aşamasında bugünün en önemli üç işini yazacaksın.',
+          ? Text(
+              routine.stats.doneToday
+                  ? 'Bugün için iş yazmadın. Bir sonraki turun Odaklanma '
+                        'aşamasında yazabilirsin.'
+                  : 'Odaklanma aşamasında bugünün en önemli üç işini yazacaksın.',
               style: TextStyle(color: AppColors.muted),
             )
           : Column(

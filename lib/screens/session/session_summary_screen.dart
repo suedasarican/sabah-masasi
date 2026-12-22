@@ -50,10 +50,8 @@ class SessionSummaryScreen extends StatelessWidget {
                 ),
                 StatTile(
                   icon: Icons.extension_outlined,
-                  value: '${record.puzzlesSolved}',
-                  label: record.sudokuSolved
-                      ? 'Bulmaca · Sudoku ${formatClock(record.sudokuSeconds)}'
-                      : 'Çözülen bulmaca',
+                  value: '${record.puzzlesSolved}/3',
+                  label: 'Çözülen bulmaca',
                 ),
                 StatTile(
                   icon: Icons.grid_3x3,
@@ -62,7 +60,7 @@ class SessionSummaryScreen extends StatelessWidget {
                       : '—',
                   label: record.sudokuSolved
                       ? 'Sudoku süresi'
-                      : 'Sudoku yarım kaldı',
+                      : 'Sudoku çözülmedi',
                 ),
                 StatTile(
                   icon: Icons.search,

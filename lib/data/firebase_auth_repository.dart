@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../models/app_user.dart';
 import 'auth_repository.dart';
 import 'local_store.dart';
+import 'social_repository.dart';
 
 /// Firebase Authentication (e-posta/şifre) ile kimlik doğrulama. Şifreler
 /// Firebase'de saklanır; Firestore'da yalnızca `users/{uid}` profili (ad)
@@ -76,6 +77,8 @@ class FirebaseAuthRepository implements AuthRepository {
     await user.reauthenticateWithCredential(
       EmailAuthProvider.credential(email: user.email!, password: password),
     );
+    // Grup verisi (skor, ilerleme, not) ve üyelikler; ardından profil.
+    await FirestoreSocialRepository(_db, _toAppUser(user)).leaveAllGroups();
     await _db.collection('users').doc(user.uid).delete();
     await _store.removePrefix('u.${user.uid}.');
     await user.delete();

@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sabah_masasi/data/auth_repository.dart';
 import 'package:sabah_masasi/data/firebase_auth_repository.dart';
 import 'package:sabah_masasi/data/local_store.dart';
+import 'package:sabah_masasi/data/social_repository.dart';
+import 'package:sabah_masasi/models/app_user.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -84,7 +86,23 @@ void main() {
       await store.writeString('u.${user.id}.journal', '[]');
       await store.writeString('u.baska.journal', '[]');
 
+      final social = FirestoreSocialRepository(db, user);
+      final group = await social.createGroup('Kulüp');
+      final other = FirestoreSocialRepository(
+        db,
+        AppUser(
+          id: 'o',
+          name: 'Ozan',
+          email: 'o@x.com',
+          createdAt: DateTime(2026),
+        ),
+      );
+      await other.joinGroup(group.code);
+
       await repo.deleteAccount(password: 'kahve123');
+      final after = await other.watchGroup(group.id).first;
+      expect(after!.members.keys, ['o']);
+      expect(after.ownerId, 'o');
       expect((await db.collection('users').doc(user.id).get()).exists, isFalse);
       expect(store.readString('u.${user.id}.journal'), isNull);
       expect(store.readString('u.baska.journal'), '[]');

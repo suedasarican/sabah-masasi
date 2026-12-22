@@ -19,6 +19,11 @@ service cloud.firestore {
       return signedIn() && request.auth.uid in get(groupPath(gid)).data.memberIds;
     }
 
+    // Gruptaki son kişi: grubu silerken alt koleksiyonları da temizleyebilir.
+    function isLastMember(gid) {
+      return signedIn() && get(groupPath(gid)).data.memberIds == [request.auth.uid];
+    }
+
     // Profil: yalnızca sahibi.
     match /users/{uid} {
       allow read, write: if signedIn() && request.auth.uid == uid;
@@ -66,12 +71,15 @@ service cloud.firestore {
       // Günün skorları: belge kimliği "gün_uid"; herkes yalnızca kendi skorunu yazar.
       match /scores/{scoreId} {
         allow read: if isMemberOf(gid);
-        allow write: if isMemberOf(gid)
+        allow create, update: if isMemberOf(gid)
           && request.resource.data.uid == request.auth.uid
           && scoreId == request.resource.data.day + '_' + request.auth.uid
           && request.resource.data.puzzles is int
           && request.resource.data.puzzles >= 0
           && request.resource.data.puzzles <= 3;
+        // Ayrılırken kendi skorlarını; son üye grubu silerken hepsini.
+        allow delete: if (isMemberOf(gid) && resource.data.uid == request.auth.uid)
+          || isLastMember(gid);
       }
 
       // Kitap kulübü ilerlemesi: herkes kendi sayfasını yazar; yeni kitap
@@ -92,7 +100,8 @@ service cloud.firestore {
           && request.resource.data.text is string
           && request.resource.data.text.size() > 0
           && request.resource.data.text.size() <= 1000;
-        allow delete: if isMemberOf(gid) && resource.data.uid == request.auth.uid;
+        allow delete: if (isMemberOf(gid) && resource.data.uid == request.auth.uid)
+          || isLastMember(gid);
       }
     }
   }
