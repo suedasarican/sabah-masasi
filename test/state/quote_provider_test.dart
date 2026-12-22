@@ -64,4 +64,12 @@ void main() {
     await reloaded.load();
     expect(reloaded.quotes.map((e) => e.text), ['üç', 'iki']);
   });
+
+  test('sıfır ya da eksi sayfa numarası kaydedilmez', () async {
+    final q = make('u1');
+    await q.load();
+    expect((await q.add(text: 'a', bookTitle: 'X', page: 0))!.page, isNull);
+    expect((await q.add(text: 'b', bookTitle: 'X', page: -5))!.page, isNull);
+    expect((await q.add(text: 'c', bookTitle: 'X', page: 7))!.page, 7);
+  });
 }

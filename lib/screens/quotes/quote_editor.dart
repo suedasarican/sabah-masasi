@@ -31,6 +31,7 @@ class _QuoteEditor extends StatefulWidget {
 class _QuoteEditorState extends State<_QuoteEditor> {
   final _text = TextEditingController();
   final _page = TextEditingController();
+  bool _saving = false;
   final _title = TextEditingController();
   String? _bookId;
   String? _textError;
@@ -60,6 +61,7 @@ class _QuoteEditorState extends State<_QuoteEditor> {
   ];
 
   Future<void> _save() async {
+    if (_saving) return;
     final library = context.read<LibraryProvider>();
     final book =
         widget.book ?? (_bookId == null ? null : library.byId(_bookId!));
@@ -69,6 +71,7 @@ class _QuoteEditorState extends State<_QuoteEditor> {
       _titleError = title.isEmpty ? 'Kitabın adını yaz' : null;
     });
     if (_textError != null || _titleError != null) return;
+    setState(() => _saving = true);
 
     final quote = await context.read<QuoteProvider>().add(
       text: _text.text,
@@ -172,7 +175,7 @@ class _QuoteEditorState extends State<_QuoteEditor> {
             const SizedBox(height: 20),
             FilledButton(
               key: const Key('quote-save'),
-              onPressed: _save,
+              onPressed: _saving ? null : _save,
               child: const Text('Deftere ekle'),
             ),
           ],
