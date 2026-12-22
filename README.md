@@ -32,13 +32,6 @@
 
 > Gruplar ekranlarındaki örnek üyeler (Can, Ayşe, Mert) görüntü için eklenmiş örnek verilerdir. Hatırlatıcı ekranı telefon uygulamasındaki görünümü gösterir; tarayıcı sürümünde bildirimler kapalıdır.
 
----|---|---|---|
-| ![](docs/screenshots/01_login.png) | ![](docs/screenshots/03_today.png) | ![](docs/screenshots/05_warmup.png) | ![](docs/screenshots/07_peak_words.png) |
-
-| Odaklanma | Soğuma | Seans özeti | Günlük |
-|---|---|---|---|
-| ![](docs/screenshots/06_focus.png) | ![](docs/screenshots/09_cooldown.png) | ![](docs/screenshots/10_summary.png) | ![](docs/screenshots/13_journal.png) |
-
 ---
 
 ## Özellikler
