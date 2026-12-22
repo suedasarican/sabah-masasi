@@ -9,10 +9,16 @@ import '../../models/social.dart';
 import '../../state/auth_provider.dart';
 import '../../state/routine_provider.dart';
 import '../../widgets/common.dart';
+import '../../widgets/member_avatar.dart';
+import 'avatar_picker.dart';
+import 'breakfast_table.dart';
+import 'group_chat_tab.dart';
+import 'group_game_tab.dart';
 import 'groups_screen.dart' show TextPromptDialog;
 import '../../widgets/app_art.dart';
 
-/// Bir grubun sayfası: bugünün masası (skorlar) ve kitap kulübü.
+/// Bir grubun sayfası: bugünün masası (skorlar), ortak bulmaca, kitap
+/// kulübü ve sohbet.
 class GroupDetailScreen extends StatelessWidget {
   const GroupDetailScreen({super.key, required this.groupId});
 
@@ -38,7 +44,7 @@ class GroupDetailScreen extends StatelessWidget {
           );
         }
         return DefaultTabController(
-          length: 2,
+          length: 4,
           child: Scaffold(
             appBar: AppBar(
               title: Text(group.name),
@@ -68,16 +74,21 @@ class GroupDetailScreen extends StatelessWidget {
                 ),
               ],
               bottom: const TabBar(
+                labelPadding: EdgeInsets.symmetric(horizontal: 4),
                 tabs: [
-                  Tab(text: 'Bugünün masası'),
-                  Tab(text: 'Kitap kulübü'),
+                  Tab(text: 'Masa'),
+                  Tab(text: 'Oyun'),
+                  Tab(text: 'Kitap'),
+                  Tab(text: 'Sohbet'),
                 ],
               ),
             ),
             body: TabBarView(
               children: [
                 _TodayTab(group: group),
+                GroupGameTab(group: group),
                 _ClubTab(group: group),
+                GroupChatTab(group: group),
               ],
             ),
           ),
@@ -151,6 +162,8 @@ class _TodayTab extends StatelessWidget {
       builder: (context, snap) {
         final scores = snap.data ?? const <DailyScore>[];
         final played = scores.map((s) => s.uid).toSet();
+        final avatars = groupAvatars(group.members.keys, group.avatars);
+        final myAvatar = avatars[me] ?? avatarFor(me);
         final waiting = group.members.entries
             .where((e) => !played.contains(e.key))
             .map((e) => e.value)
@@ -162,6 +175,23 @@ class _TodayTab extends StatelessWidget {
               'Herkes bugün aynı bulmacaları çözüyor. Seansını bitirdiğinde '
               'sonucun bu masaya kendiliğinden gelir.',
               style: TextStyle(color: AppColors.muted, height: 1.4),
+            ),
+            const SizedBox(height: 16),
+            BreakfastTable(
+              members: group.members,
+              avatars: avatars,
+              seated: played,
+              me: me,
+              onTapMe: () => _changeAvatar(context, social, myAvatar),
+            ),
+            const SizedBox(height: 8),
+            Center(
+              child: TextButton.icon(
+                key: const Key('avatar-change'),
+                onPressed: () => _changeAvatar(context, social, myAvatar),
+                icon: MemberAvatar(avatar: myAvatar, size: 32),
+                label: const Text('Avatarını seç'),
+              ),
             ),
             const SizedBox(height: 16),
             if (scores.isEmpty)
@@ -184,6 +214,8 @@ class _TodayTab extends StatelessWidget {
                         rank: i + 1,
                         score: scores[i],
                         name: group.members[scores[i].uid] ?? scores[i].name,
+                        avatar:
+                            avatars[scores[i].uid] ?? avatarFor(scores[i].uid),
                         isMe: scores[i].uid == me,
                       ),
                   ],
@@ -203,17 +235,36 @@ class _TodayTab extends StatelessWidget {
   }
 }
 
+Future<void> _changeAvatar(
+  BuildContext context,
+  SocialRepository social,
+  Avatar current,
+) async {
+  final picked = await pickAvatar(context, current);
+  if (picked == null) return;
+  try {
+    await social.setAvatar(picked.code);
+  } catch (e) {
+    debugPrint('Avatar kaydedilemedi: $e');
+    if (context.mounted) {
+      showSnack(context, 'Avatar kaydedilemedi. Tekrar dene.');
+    }
+  }
+}
+
 class _ScoreRow extends StatelessWidget {
   const _ScoreRow({
     required this.rank,
     required this.score,
     required this.name,
+    required this.avatar,
     required this.isMe,
   });
 
   final int rank;
   final DailyScore score;
   final String name;
+  final Avatar avatar;
   final bool isMe;
 
   @override
@@ -234,13 +285,20 @@ class _ScoreRow extends StatelessWidget {
       key: Key('score-${score.uid}'),
       tileColor: isMe ? AppColors.foam : null,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      leading: SizedBox(
-        width: 32,
-        child: Center(
-          child: medal == null
-              ? Text('$rank.', style: const TextStyle(fontSize: 18))
-              : ArtIcon(medal, size: 32, label: '$rank. sıra'),
-        ),
+      leading: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            width: 32,
+            child: Center(
+              child: medal == null
+                  ? Text('$rank.', style: const TextStyle(fontSize: 18))
+                  : ArtIcon(medal, size: 32, label: '$rank. sıra'),
+            ),
+          ),
+          const SizedBox(width: 6),
+          MemberAvatar(avatar: avatar, highlighted: isMe),
+        ],
       ),
       title: Text(
         isMe ? '$name (sen)' : name,

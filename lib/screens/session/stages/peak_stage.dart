@@ -8,6 +8,7 @@ import '../../../models/book.dart';
 import '../../../state/library_provider.dart';
 import '../../../state/quote_provider.dart';
 import '../../../state/session_controller.dart';
+import '../../../widgets/common.dart';
 import '../../library/book_cover.dart';
 import '../../library/manual_book_dialog.dart';
 import '../session_screen.dart';
@@ -81,7 +82,22 @@ class _PeakStageState extends State<PeakStage> {
       builder: (_) => const ManualBookDialog(title: 'Okuduğun kitap'),
     );
     if (result == null || !mounted) return;
-    final book = await context.read<LibraryProvider>().add(
+    final library = context.read<LibraryProvider>();
+    final existing = library.findExisting(
+      title: result.title,
+      authors: result.authors,
+    );
+    if (existing != null) {
+      await library.setStatus(existing.id, BookStatus.reading);
+      if (!mounted) return;
+      setState(() => _bookId = existing.id);
+      showSnack(
+        context,
+        'Bu kitap zaten kitaplığında, "Okunuyor" rafına alındı.',
+      );
+      return;
+    }
+    final book = await library.add(
       title: result.title,
       authors: result.authors,
       pageCount: result.pageCount,

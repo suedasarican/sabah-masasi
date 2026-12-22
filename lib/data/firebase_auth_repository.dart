@@ -70,13 +70,20 @@ class FirebaseAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> verifyPassword(String password) => _guard(() async {
+    final user = _auth.currentUser;
+    if (user == null) throw const AuthException('Oturum açık değil.');
+    await user.reauthenticateWithCredential(
+      EmailAuthProvider.credential(email: user.email!, password: password),
+    );
+  });
+
+  @override
   Future<void> deleteAccount({required String password}) => _guard(() async {
     final user = _auth.currentUser;
     if (user == null) throw const AuthException('Oturum açık değil.');
     // Firebase hassas işlemlerde yakın zamanda giriş ister.
-    await user.reauthenticateWithCredential(
-      EmailAuthProvider.credential(email: user.email!, password: password),
-    );
+    await verifyPassword(password);
     // Grup verisi (skor, ilerleme, not) ve üyelikler; ardından profil.
     await FirestoreSocialRepository(_db, _toAppUser(user)).leaveAllGroups();
     await _db.collection('users').doc(user.uid).delete();

@@ -37,7 +37,10 @@ class _BookSearchScreenState extends State<BookSearchScreen> {
     _debounce?.cancel();
     final q = _query.text.trim();
     if (q.length < 2) return;
-    setState(() => _results = context.read<BookSearchService>().search(q));
+    final results = context.read<BookSearchService>().search(q);
+    setState(() {
+      _results = results;
+    });
   }
 
   /// Kullanıcı yazmayı bıraktıktan kısa süre sonra otomatik ara
@@ -49,11 +52,11 @@ class _BookSearchScreenState extends State<BookSearchScreen> {
 
   Future<void> _add(BookSearchResult r, BookStatus status) async {
     final library = context.read<LibraryProvider>();
-    if (library.contains(isbn: r.isbn, title: r.title)) {
+    if (library.contains(isbn: r.isbn, title: r.title, authors: r.authors)) {
       showSnack(context, 'Bu kitap zaten kitaplığında.');
       return;
     }
-    await library.add(
+    final book = await library.add(
       title: r.title,
       authors: r.authors,
       pageCount: r.pageCount,
@@ -66,7 +69,8 @@ class _BookSearchScreenState extends State<BookSearchScreen> {
       context,
       '"${r.title}" ${status.label.toLowerCase()} listesine eklendi.',
     );
-    Navigator.of(context).pop();
+    // Kitaplık ekranı yeni kitabı rafında gösterir.
+    Navigator.of(context).pop(book);
   }
 
   Future<void> _manualAdd() async {
@@ -217,13 +221,13 @@ class _ResultTile extends StatelessWidget {
               color: AppColors.espresso,
             ),
             onSelected: onAdd,
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: BookStatus.reading, child: Text('Okuyorum')),
-              PopupMenuItem(
-                value: BookStatus.toRead,
-                child: Text('Okuyacağım'),
-              ),
-              PopupMenuItem(value: BookStatus.finished, child: Text('Okudum')),
+            itemBuilder: (_) => [
+              for (final s in const [
+                BookStatus.reading,
+                BookStatus.toRead,
+                BookStatus.finished,
+              ])
+                PopupMenuItem(value: s, child: Text(s.label)),
             ],
           ),
         ],

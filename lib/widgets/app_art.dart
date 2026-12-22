@@ -18,6 +18,17 @@ enum AppArt {
   moodOk('mood_ok'),
   moodGood('mood_good'),
   moodGreat('mood_great'),
+  // Günlükteki duygular
+  feelingHappy('feeling_happy'),
+  feelingThoughtful('feeling_thoughtful'),
+  feelingPeaceful('feeling_peaceful'),
+  feelingCalm('feeling_calm'),
+  feelingSad('feeling_sad'),
+  feelingTired('feeling_tired'),
+  feelingHopeful('feeling_hopeful'),
+  feelingExcited('feeling_excited'),
+  feelingMelancholic('feeling_melancholic'),
+  feelingAnxious('feeling_anxious'),
   // Boş ekranlar
   teapot('teapot'),
   offline('offline'),
@@ -27,6 +38,10 @@ enum AppArt {
   notFound('not_found'),
   openBook('open_book'),
   finished('finished'),
+  chat('chat'),
+  heart('heart'),
+  pageNote('page_note'),
+  celebrate('celebrate'),
   // Skor tablosu
   medalGold('medal_gold'),
   medalSilver('medal_silver'),
@@ -157,6 +172,30 @@ extension SessionStageArt on SessionStage {
     SessionStage.focus => AppArt.focus,
     SessionStage.peak => AppArt.peak,
     SessionStage.cooldown => AppArt.cooldown,
+  };
+}
+
+extension FeelingArt on Feeling {
+  AppArt get art => switch (this) {
+    Feeling.happy => AppArt.feelingHappy,
+    Feeling.thoughtful => AppArt.feelingThoughtful,
+    Feeling.peaceful => AppArt.feelingPeaceful,
+    Feeling.calm => AppArt.feelingCalm,
+    Feeling.sad => AppArt.feelingSad,
+    Feeling.tired => AppArt.feelingTired,
+    Feeling.hopeful => AppArt.feelingHopeful,
+    Feeling.excited => AppArt.feelingExcited,
+    Feeling.melancholic => AppArt.feelingMelancholic,
+    Feeling.anxious => AppArt.feelingAnxious,
+  };
+}
+
+/// [JournalEntry.moodLabels] öğelerinin çizimi.
+extension MoodLabelArt on ({Enum value, String label}) {
+  AppArt get art => switch (value) {
+    final Feeling f => f.art,
+    final Mood m => m.art,
+    _ => AppArt.pageNote,
   };
 }
 

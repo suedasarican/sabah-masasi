@@ -61,7 +61,10 @@ void main() {
     tester,
   ) async {
     final quotes = await pumpLibrary(tester);
+    // Kitap önce raftan öne çıkar, "İncele" detayı açar.
     await tester.tap(find.text('Kürk Mantolu Madonna'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open-book')));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.byKey(const Key('book-add-quote')),

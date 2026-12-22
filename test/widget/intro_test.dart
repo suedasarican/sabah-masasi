@@ -7,6 +7,7 @@ import 'package:sabah_masasi/data/local_store.dart';
 import 'package:sabah_masasi/services/reminder_scheduler.dart';
 import 'package:sabah_masasi/widgets/app_art.dart';
 import 'package:sabah_masasi/widgets/app_scene.dart';
+import 'package:sabah_masasi/widgets/member_avatar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -65,6 +66,8 @@ void main() {
       ...AppArt.values.map((a) => a.asset),
       ...AppGlyph.values.map((g) => g.asset),
       ...AppScene.values.map((s) => s.asset),
+      for (final a in [...avatarAnimals, ...avatarCharms.skip(1)])
+        AvatarArt.assetOf(a.file),
     ]) {
       expect(File(path).existsSync(), isTrue, reason: path);
     }

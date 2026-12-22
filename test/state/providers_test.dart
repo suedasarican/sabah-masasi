@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sabah_masasi/data/journal_photos.dart';
 import 'package:sabah_masasi/data/local_store.dart';
 import 'package:sabah_masasi/data/user_data_repository.dart';
 import 'package:sabah_masasi/models/book.dart';
@@ -263,7 +264,10 @@ void main() {
   });
 
   test('JournalProvider en yeni kaydı üstte tutar', () async {
-    final j = JournalProvider(LocalUserDataRepository(store, 'u1'));
+    final j = JournalProvider(
+      LocalUserDataRepository(store, 'u1'),
+      PrefsPhotoStore(store, 'u1'),
+    );
     await j.load();
     await j.add(text: 'ilk', mood: Mood.ok);
     await Future<void>.delayed(const Duration(milliseconds: 5));
