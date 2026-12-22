@@ -44,7 +44,8 @@ class QuoteProvider extends ChangeNotifier {
       bookTitle: bookTitle.trim(),
       author: author.trim(),
       bookId: bookId,
-      page: page,
+      // Sıfır ya da eksi sayfa anlamsız; kaydetmeyiz.
+      page: page != null && page > 0 ? page : null,
       createdAt: DateTime.now(),
     );
     _quotes = [..._quotes, quote];

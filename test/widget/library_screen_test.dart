@@ -37,13 +37,15 @@ Future<LibraryProvider> _open(
   SharedPreferences.setMockInitialValues({});
   final repo = LocalUserDataRepository(await LocalStore.open(), 'u1');
   final lib = LibraryProvider(repo);
+  final quotes = QuoteProvider(repo);
+  await quotes.load();
   await lib.load();
   await seed?.call(lib);
   await tester.pumpWidget(
     MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: lib),
-        ChangeNotifierProvider(create: (_) => QuoteProvider(repo)),
+        ChangeNotifierProvider.value(value: quotes),
         Provider<BookSearchService>(create: (_) => _FakeSearch()),
       ],
       child: MaterialApp(theme: buildAppTheme(), home: const LibraryScreen()),

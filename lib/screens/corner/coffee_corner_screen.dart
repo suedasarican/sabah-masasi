@@ -779,6 +779,7 @@ class _ShelfCup extends StatelessWidget {
               unlocked ? cup.title : cup.condition,
               textAlign: TextAlign.center,
               maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 11.5,
                 height: 1.25,

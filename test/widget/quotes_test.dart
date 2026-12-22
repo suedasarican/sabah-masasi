@@ -61,8 +61,14 @@ void main() {
     tester,
   ) async {
     final quotes = await pumpLibrary(tester);
-    // Kitap önce raftan öne çıkar, "İncele" detayı açar.
-    await tester.tap(find.text('Kürk Mantolu Madonna'));
+    // Raftaki kitabın sırtına, sonra öne çıkan kartın "aç" düğmesine dokun.
+    final library = tester
+        .element(find.byType(LibraryScreen))
+        .read<LibraryProvider>();
+    final book = library.books.firstWhere(
+      (b) => b.title == 'Kürk Mantolu Madonna',
+    );
+    await tester.tap(find.byKey(ValueKey('spine-${book.id}')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('open-book')));
     await tester.pumpAndSettle();

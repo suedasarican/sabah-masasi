@@ -6,8 +6,8 @@ import '../../models/book.dart';
 import '../../state/library_provider.dart';
 import 'book_detail_sheet.dart';
 import 'book_search_screen.dart';
-import '../quotes/quotes_screen.dart';
 import 'bookcase.dart';
+import '../quotes/quotes_screen.dart';
 
 /// Kitaplık: Okunuyor / Okunacak / Bitti sekmelerinin her biri, kitapların
 /// raflarında durduğu bir ahşap kitaplıktır.
@@ -64,9 +64,8 @@ class _LibraryScreenState extends State<LibraryScreen>
             key: const Key('open-quotes'),
             tooltip: 'Alıntı defteri',
             icon: const Icon(Icons.format_quote_outlined),
-            onPressed: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (_) => const QuotesScreen())),
+            onPressed: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const QuotesScreen())),
           ),
           const SizedBox(width: 4),
         ],

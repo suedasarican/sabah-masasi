@@ -57,7 +57,8 @@ class _PeakStageState extends State<PeakStage> {
   }
 
   Future<void> _save() async {
-    final page = int.tryParse(_page.text.trim());
+    final parsed = int.tryParse(_page.text.trim());
+    final page = parsed != null && parsed > 0 ? parsed : null;
     final library = context.read<LibraryProvider>();
     final book = _bookId == null ? null : library.byId(_bookId!);
     if (book == null) return;

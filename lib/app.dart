@@ -171,8 +171,6 @@ class _UserScope extends StatelessWidget {
           )..load(),
         ),
         ChangeNotifierProvider(create: (_) => LibraryProvider(repo)..load()),
-        ChangeNotifierProvider(create: (_) => QuoteProvider(repo)..load()),
-        ChangeNotifierProvider(create: (_) => CupProvider(repo)..load()),
         ChangeNotifierProvider(
           create: (context) => JournalProvider(
             repo,
@@ -182,6 +180,8 @@ class _UserScope extends StatelessWidget {
         ChangeNotifierProvider(
           create: (_) => JournalLockProvider(repo)..load(),
         ),
+        ChangeNotifierProvider(create: (_) => QuoteProvider(repo)..load()),
+        ChangeNotifierProvider(create: (_) => CupProvider(repo)..load()),
       ],
       child: child,
     );
