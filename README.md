@@ -6,8 +6,33 @@
 
 İstanbul Medeniyet Üniversitesi · Bilgisayar Mühendisliği · Mobil Programlama dersi final projesi (2026 Güz).
 
-| Giriş | Bugün | Isınma (Sudoku) | Zirve (Kelime avı) |
+| Giriş | Bugün | Seans süresi | Isınma: Sudoku |
 |---|---|---|---|
+| ![](docs/screenshots/01_login.png) | ![](docs/screenshots/03_today.png) | ![](docs/screenshots/04_length.png) | ![](docs/screenshots/05_warmup_sudoku.png) |
+
+| Isınma: Çengel | Isınma: Masa düzeni | Odaklanma | Zirve: Kelime avı |
+|---|---|---|---|
+| ![](docs/screenshots/06_warmup_crossword.png) | ![](docs/screenshots/07_warmup_seating.png) | ![](docs/screenshots/08_focus.png) | ![](docs/screenshots/09_peak_words.png) |
+
+| Zirve: Okuma | Soğuma | Seans özeti | Seans sonrası |
+|---|---|---|---|
+| ![](docs/screenshots/10_peak_reading.png) | ![](docs/screenshots/11_cooldown.png) | ![](docs/screenshots/12_summary.png) | ![](docs/screenshots/13_today_done.png) |
+
+| Kitaplık | Günlük | Gruplar | Bugünün masası |
+|---|---|---|---|
+| ![](docs/screenshots/14_library.png) | ![](docs/screenshots/15_journal.png) | ![](docs/screenshots/16_groups.png) | ![](docs/screenshots/17_group_today.png) |
+
+| Kitap kulübü | Profil | Sabah hatırlatıcısı | Kâğıda geç |
+|---|---|---|---|
+| ![](docs/screenshots/18_book_club.png) | ![](docs/screenshots/19_profile.png) | ![](docs/screenshots/20_profile_reminder.png) | ![](docs/screenshots/21_paper_length.png) |
+
+**Kâğıda geç** ile oluşan yazdırılabilir menü (4 sayfa A4: Isınma ve Odaklanma, ek bulmacalar, Zirve ve Soğuma, cevaplar):
+
+![](docs/screenshots/22_paper_pdf.png)
+
+> Gruplar ekranlarındaki örnek üyeler (Can, Ayşe, Mert) görüntü için eklenmiş örnek verilerdir. Hatırlatıcı ekranı telefon uygulamasındaki görünümü gösterir; tarayıcı sürümünde bildirimler kapalıdır.
+
+---|---|---|---|
 | ![](docs/screenshots/01_login.png) | ![](docs/screenshots/03_today.png) | ![](docs/screenshots/05_warmup.png) | ![](docs/screenshots/07_peak_words.png) |
 
 | Odaklanma | Soğuma | Seans özeti | Günlük |
