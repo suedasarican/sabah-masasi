@@ -23,7 +23,16 @@ Future<void> main() async {
     runApp(SabahMasasiApp(store: store));
     return;
   }
-  await Firebase.initializeApp(options: options);
+  try {
+    await Firebase.initializeApp(options: options)
+        .timeout(const Duration(seconds: 10));
+  } catch (e) {
+    // Firebase başlatılamazsa (ör. web'de Firebase betikleri yüklenemezse)
+    // uygulama çökmek yerine yerel modda açılır.
+    debugPrint('Firebase başlatılamadı, yerel moda geçiliyor: $e');
+    runApp(SabahMasasiApp(store: store));
+    return;
+  }
   final db = FirebaseFirestore.instance;
   runApp(
     SabahMasasiApp(

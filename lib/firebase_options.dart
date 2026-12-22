@@ -8,12 +8,12 @@ import 'package:flutter/foundation.dart';
 /// Boş bırakılırsa uygulama çevrimdışı (yerel) modda çalışır: giriş cihazda
 /// yapılır, Gruplar sekmesi kapalı olur.
 class DefaultFirebaseOptions {
-  static const _projectId = '';
-  static const _apiKeyWeb = '';
-  static const _appIdWeb = '';
-  static const _apiKeyAndroid = '';
-  static const _appIdAndroid = '';
-  static const _messagingSenderId = '';
+  static const _projectId = 'sabah-masasi';
+  static const _apiKeyWeb = 'AIzaSyCgGLwIOnbsE1XDzXvnuzX27m8WzoAdwQ4';
+  static const _appIdWeb = '1:654436321799:web:ea08314843581817f238a2';
+  static const _apiKeyAndroid = 'AIzaSyD77pFrqAElMvgdLXWfkyQOmhlAFqKiVJI';
+  static const _appIdAndroid = '1:654436321799:android:16581dd23d50fa00f238a2';
+  static const _messagingSenderId = '654436321799';
 
   /// Bu platform için ayar varsa onu, yoksa null döndürür.
   static FirebaseOptions? get currentPlatform {
