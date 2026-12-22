@@ -136,7 +136,7 @@ class _MenuCard extends StatelessWidget {
 
   static String _stageDetail(SessionStage stage, String theme) =>
       switch (stage) {
-        SessionStage.warmup => 'Sudoku',
+        SessionStage.warmup => 'Sudoku, çengel ya da masa düzeni',
         SessionStage.focus => 'Soru + günün 3 işi',
         SessionStage.peak => 'Kelime avı: $theme + okuma',
         SessionStage.cooldown => 'Serbest yazım',

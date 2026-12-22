@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../core/date_utils.dart';
 import '../games/crossword/crossword.dart';
+import '../games/seating/seating.dart';
 import '../games/sudoku/sudoku.dart';
 import '../games/word_search/word_search.dart';
 import '../models/session.dart';
@@ -51,6 +52,14 @@ class DailyMenu {
         SessionLength.long => 8,
       },
     );
+
+    seating = SeatingGenerator(Random(seed * 13 + length.index)).generate(
+      size: switch (length) {
+        SessionLength.short => 4,
+        SessionLength.medium => 5,
+        SessionLength.long => 6,
+      },
+    );
   }
 
   final DateTime date;
@@ -59,5 +68,6 @@ class DailyMenu {
   late final SudokuPuzzle sudoku;
   late final WordSearchPuzzle wordSearch;
   late final CrosswordPuzzle crossword;
+  late final SeatingPuzzle seating;
   late final String themeName;
 }

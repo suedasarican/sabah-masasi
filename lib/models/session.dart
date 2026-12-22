@@ -57,6 +57,7 @@ class SessionRecord {
     this.moodScore,
     this.onPaper = false,
     this.crosswordSolved = false,
+    this.seatingSolved = false,
   });
 
   final String id;
@@ -77,8 +78,14 @@ class SessionRecord {
   /// Isınmadaki çengel bulmaca çözüldü mü?
   final bool crosswordSolved;
 
+  /// Isınmadaki "Masa düzeni" bulmacası çözüldü mü?
+  final bool seatingSolved;
+
   /// Isınmada çözülen bulmaca sayısı.
-  int get puzzlesSolved => (sudokuSolved ? 1 : 0) + (crosswordSolved ? 1 : 0);
+  int get puzzlesSolved =>
+      (sudokuSolved ? 1 : 0) +
+      (crosswordSolved ? 1 : 0) +
+      (seatingSolved ? 1 : 0);
 
   /// Seansta gerçekten geçen süre (saniye).
   int get activeSeconds => finishedAt.difference(startedAt).inSeconds;
@@ -100,6 +107,7 @@ class SessionRecord {
     'moodScore': moodScore,
     'onPaper': onPaper,
     'crosswordSolved': crosswordSolved,
+    'seatingSolved': seatingSolved,
   };
 
   factory SessionRecord.fromJson(Map<String, dynamic> json) => SessionRecord(
@@ -116,5 +124,6 @@ class SessionRecord {
     moodScore: (json['moodScore'] as num?)?.toInt(),
     onPaper: json['onPaper'] as bool? ?? false,
     crosswordSolved: json['crosswordSolved'] as bool? ?? false,
+    seatingSolved: json['seatingSolved'] as bool? ?? false,
   );
 }

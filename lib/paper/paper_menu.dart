@@ -216,6 +216,7 @@ Future<Uint8List> buildPaperMenu(
 
   // Isınmanın ikinci bulmacası: çengel
   final cw = menu.crossword;
+  final seating = menu.seating;
   pw.Widget clues(String title, List<CrosswordWord> words) => pw.Column(
     crossAxisAlignment: pw.CrossAxisAlignment.start,
     children: [
@@ -241,13 +242,10 @@ Future<Uint8List> buildPaperMenu(
       build: (_) => pw.Column(
         crossAxisAlignment: pw.CrossAxisAlignment.start,
         children: [
-          header('Isınma · ikinci bulmaca'),
-          stageTitle(
-            SessionStage.warmup,
-            'Günün çengel bulmacası (isteğe bağlı)',
-          ),
+          header('Isınma · ek bulmacalar (isteğe bağlı)'),
+          stageTitle(SessionStage.warmup, 'Günün çengel bulmacası'),
           pw.SizedBox(height: 6),
-          pw.Center(child: _crosswordGrid(cw, fonts, cell: 34)),
+          pw.Center(child: _crosswordGrid(cw, fonts, cell: 28)),
           pw.SizedBox(height: 16),
           pw.Row(
             crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -257,6 +255,58 @@ Future<Uint8List> buildPaperMenu(
               pw.Expanded(child: clues('Yukarıdan aşağı', cw.down)),
             ],
           ),
+          pw.SizedBox(height: 14),
+          pw.Text(
+            'Masa düzeni',
+            style: pw.TextStyle(
+              font: fonts.serif,
+              fontSize: 14,
+              color: _espresso,
+            ),
+          ),
+          pw.SizedBox(height: 2),
+          pw.Text(
+            'Misafirleri ipuçlarına göre soldan sağa numaralı sandalyelere yaz. Tek bir doğru düzen var.',
+            style: const pw.TextStyle(fontSize: 9, color: _muted),
+          ),
+          pw.SizedBox(height: 8),
+          pw.Row(
+            children: [
+              for (var i = 0; i < seating.size; i++)
+                pw.Expanded(
+                  child: pw.Container(
+                    height: 34,
+                    margin: const pw.EdgeInsets.symmetric(horizontal: 3),
+                    alignment: pw.Alignment.topLeft,
+                    padding: const pw.EdgeInsets.all(3),
+                    decoration: pw.BoxDecoration(
+                      border: pw.Border.all(color: _espresso, width: 0.7),
+                      borderRadius: const pw.BorderRadius.all(
+                        pw.Radius.circular(4),
+                      ),
+                    ),
+                    child: pw.Text(
+                      '${i + 1}',
+                      style: const pw.TextStyle(fontSize: 8, color: _muted),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          pw.SizedBox(height: 6),
+          pw.Text(
+            'Misafirler: ${seating.names.join(', ')}',
+            style: const pw.TextStyle(fontSize: 10),
+          ),
+          pw.SizedBox(height: 4),
+          for (final c in seating.clues)
+            pw.Padding(
+              padding: const pw.EdgeInsets.only(bottom: 2),
+              child: pw.Text(
+                '• ${c.text(seating.names)}',
+                style: const pw.TextStyle(fontSize: 10),
+              ),
+            ),
         ],
       ),
     ),
@@ -465,6 +515,23 @@ Future<Uint8List> buildPaperMenu(
           ),
           pw.SizedBox(height: 6),
           _crosswordGrid(cw, fonts, cell: 20, showAnswers: true),
+          pw.SizedBox(height: 14),
+          pw.Text(
+            'Masa düzeni',
+            style: pw.TextStyle(
+              font: fonts.serif,
+              fontSize: 12,
+              color: _espresso,
+            ),
+          ),
+          pw.SizedBox(height: 4),
+          pw.Text(
+            [
+              for (var seat = 0; seat < seating.size; seat++)
+                '${seat + 1}. ${seating.names[seating.solution.indexOf(seat)]}',
+            ].join('   '),
+            style: const pw.TextStyle(fontSize: 10),
+          ),
         ],
       ),
     ),

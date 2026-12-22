@@ -4,10 +4,11 @@ import 'package:provider/provider.dart';
 import '../../../content/daily_menu.dart';
 import '../../../core/theme.dart';
 import '../../../games/crossword/crossword_board.dart';
+import '../../../games/seating/seating_board.dart';
 import '../../../games/sudoku/sudoku_board.dart';
 import '../../../state/session_controller.dart';
 
-enum _WarmupTab { sudoku, crossword }
+enum _WarmupTab { sudoku, crossword, seating }
 
 /// Isınma: günün bulmacaları. Kullanıcı istediğini seçer; sekmeler arasında
 /// geçince ilerleme kaybolmaz.
@@ -41,6 +42,11 @@ class _WarmupStageState extends State<WarmupStage> {
               value: _WarmupTab.crossword,
               icon: Icon(Icons.abc),
               label: Text('Çengel'),
+            ),
+            ButtonSegment(
+              value: _WarmupTab.seating,
+              icon: Icon(Icons.event_seat_outlined),
+              label: Text('Masa'),
             ),
           ],
           selected: {_tab},
@@ -97,6 +103,32 @@ class _WarmupStageState extends State<WarmupStage> {
               CrosswordGame(
                 puzzle: widget.menu.crossword,
                 onSolved: (_) => controller.crosswordSolved = true,
+              ),
+            ],
+          ),
+        ),
+        Offstage(
+          offstage: _tab != _WarmupTab.seating,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Masa düzeni',
+                style: TextStyle(
+                  color: AppColors.coffee,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Misafirleri ipuçlarına göre kahvaltı masasına oturt. '
+                'Sandalyeler soldan sağa numaralı; tek bir doğru düzen var.',
+                style: TextStyle(color: AppColors.muted, fontSize: 13),
+              ),
+              const SizedBox(height: 14),
+              SeatingGame(
+                puzzle: widget.menu.seating,
+                onSolved: (_) => controller.seatingSolved = true,
               ),
             ],
           ),

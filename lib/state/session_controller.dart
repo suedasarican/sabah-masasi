@@ -35,6 +35,7 @@ class SessionController extends ChangeNotifier {
   bool sudokuSolved = false;
   int sudokuSeconds = 0;
   bool crosswordSolved = false;
+  bool seatingSolved = false;
   int wordsFound = 0;
   int wordsTotal = 0;
   int pagesRead = 0;
@@ -89,6 +90,7 @@ class SessionController extends ChangeNotifier {
     journalWords: journalWords,
     moodScore: moodScore,
     crosswordSolved: crosswordSolved,
+    seatingSolved: seatingSolved,
   );
 
   void _resetStageTimer() {
