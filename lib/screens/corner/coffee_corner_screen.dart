@@ -820,51 +820,59 @@ class _ShelfCup extends StatelessWidget {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
+      isScrollControlled: true,
       backgroundColor: AppColors.paper,
       builder: (sheet) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              CupArt(style: cup, size: 132, locked: !unlocked, steam: selected),
-              const SizedBox(height: 12),
-              Text(cup.title, style: Theme.of(sheet).textTheme.headlineSmall),
-              const SizedBox(height: 4),
-              Text(
-                unlocked ? 'Kazanıldı · ${cup.condition}' : cup.condition,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.muted),
-              ),
-              const SizedBox(height: 20),
-              if (!unlocked)
-                const Text(
-                  'Henüz rafta değil',
-                  style: TextStyle(
-                    color: AppColors.coffee,
-                    fontWeight: FontWeight.w700,
-                  ),
-                )
-              else if (selected)
-                const Text(
-                  'Şu an masanda',
-                  style: TextStyle(
-                    color: AppColors.sageDark,
-                    fontWeight: FontWeight.w800,
-                  ),
-                )
-              else
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: () {
-                      provider.select(cup);
-                      Navigator.pop(sheet);
-                    },
-                    child: const Text('Bunu kullan'),
-                  ),
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                CupArt(
+                  style: cup,
+                  size: 132,
+                  locked: !unlocked,
+                  steam: selected,
                 ),
-            ],
+                const SizedBox(height: 12),
+                Text(cup.title, style: Theme.of(sheet).textTheme.headlineSmall),
+                const SizedBox(height: 4),
+                Text(
+                  unlocked ? 'Kazanıldı · ${cup.condition}' : cup.condition,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(color: AppColors.muted),
+                ),
+                const SizedBox(height: 20),
+                if (!unlocked)
+                  const Text(
+                    'Henüz rafta değil',
+                    style: TextStyle(
+                      color: AppColors.coffee,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  )
+                else if (selected)
+                  const Text(
+                    'Şu an masanda',
+                    style: TextStyle(
+                      color: AppColors.sageDark,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  )
+                else
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton(
+                      onPressed: () {
+                        provider.select(cup);
+                        Navigator.pop(sheet);
+                      },
+                      child: const Text('Bunu kullan'),
+                    ),
+                  ),
+              ],
+            ),
           ),
         ),
       ),

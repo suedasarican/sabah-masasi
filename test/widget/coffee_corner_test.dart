@@ -35,9 +35,13 @@ void main() {
     await initializeDateFormatting('tr_TR');
   });
 
-  Future<CupProvider> pumpCorner(WidgetTester tester) async {
-    tester.view.physicalSize = const Size(1080, 2400);
-    tester.view.devicePixelRatio = 2.6;
+  Future<CupProvider> pumpCorner(
+    WidgetTester tester, {
+    Size size = const Size(1080, 2400),
+    double ratio = 2.6,
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = ratio;
     addTearDown(tester.view.reset);
 
     SharedPreferences.setMockInitialValues({});
@@ -116,6 +120,37 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Kasım 2026'), findsOneWidget);
     expect(find.text('Henüz fincan yok'), findsOneWidget);
+  });
+
+  testWidgets('küçük telefonda gün özeti ve fincan sayfası taşmaz', (
+    tester,
+  ) async {
+    // 360x640 mantıksal piksel, büyük yazı boyutu.
+    await pumpCorner(tester, size: const Size(720, 1280), ratio: 2);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.byKey(const Key('day-2026-12-21')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('day-2026-12-21')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Masada geçen süre'), findsOneWidget);
+    Navigator.of(tester.element(find.text('Masada geçen süre'))).pop();
+    await tester.pumpAndSettle();
+
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('cup-kraft')),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.ensureVisible(find.byKey(const Key('cup-kraft')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('cup-kraft')));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Bunu kullan'), findsOneWidget);
   });
 
   testWidgets('yıl görünümü özeti', (tester) async {
