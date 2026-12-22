@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 import 'package:sabah_masasi/app.dart';
 import 'package:sabah_masasi/core/theme.dart';
 import 'package:sabah_masasi/data/cups.dart';
+import 'package:sabah_masasi/data/journal_photos.dart';
 import 'package:sabah_masasi/data/local_store.dart';
 import 'package:sabah_masasi/data/user_data_repository.dart';
 import 'package:sabah_masasi/models/journal_entry.dart';
@@ -65,7 +66,7 @@ void main() {
       clock: () => DateTime(2026, 12, 22, 9),
     );
     final library = LibraryProvider(repo);
-    final journal = JournalProvider(repo);
+    final journal = JournalProvider(repo, PrefsPhotoStore(store, 'u1'));
     final cups = CupProvider(repo);
     await Future.wait([
       routine.load(),

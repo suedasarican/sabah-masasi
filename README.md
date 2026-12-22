@@ -34,6 +34,16 @@
 
 ---
 
+## APK indirme
+
+Her `main` gönderiminde GitHub Actions testleri çalıştırır ve Android APK'sını derler ([iş akışı](.github/workflows/android.yml)).
+
+1. Deponun **Actions** sekmesinde **Android APK** iş akışının en son yeşil çalışmasını aç.
+2. Sayfanın altındaki **Artifacts** bölümünden `sabah-masasi-apk` dosyasını indir (GitHub'a giriş gerekir) ve zip'i aç.
+3. `app-release.apk` dosyasını telefona at; kurarken "bilinmeyen kaynaklara izin ver" seçeneğini onayla.
+
+---
+
 ## Özellikler
 
 ### Dört aşamalı sabah seansı
@@ -53,8 +63,10 @@ Kullanıcı ne kadar vakti olduğunu seçer: **15 dk (Espresso)**, **30 dk (Filt
 
 ### Gruplar (Firebase)
 - **Grup kur / koda katıl:** Her grubun 6 karakterlik davet kodu vardır (karışan 0/O, 1/I karakterleri kullanılmaz).
-- **Bugünün masası:** Seans bitince sonuç gruplara kendiliğinden gönderilir. Skor tablosu çözülen bulmaca sayısı ve Sudoku süresine göre sıralanır; henüz oturmayanlar ayrıca listelenir.
+- **Bugünün masası:** Herkes kendi avatarını (hayvan, renk, süs) seçer; seansını bitiren masaya oturur, diğerlerinin sandalyesi boş bekler. Seans bitince sonuç gruplara kendiliğinden gönderilir. Skor tablosu çözülen bulmaca sayısı ve Sudoku süresine göre sıralanır; henüz oturmayanlar ayrıca listelenir.
 - **Kitap kulübü:** Ortak kitap, üyelerin ilerleme çubukları ve notlar. Notlar yazıldığı sayfaya göre **spoiler korumalıdır**: o sayfaya gelmeyen üye notu gizli görür, isterse açar.
+- **Ortak bulmaca:** Grubun birlikte çözdüğü büyük bir çengel. Sıra ve süre yoktur; isteyen istediği zaman girer, bulduğu kelime avatarının rengine boyanır. Herkesin her bulmacada 3 ipucu hakkı vardır. Bitince yeni tur açılır.
+- **Sohbet:** Üyeler anlık yazışır; herkes yalnızca kendi mesajını silebilir. Uygulama ekranı bıraktırmak için tasarlandığından bildirim ve "görüldü" bilgisi yoktur.
 - Firebase ayarlanmamışsa uygulama tamamen **çevrimdışı** çalışır, Gruplar sekmesi bunu açıklar.
 
 ### Kahve köşesi
@@ -68,8 +80,8 @@ Kitaplık ekranının üstündeki tırnak simgesinden açılır. Okunan kitaplar
 
 ### Diğer ekranlar
 - **Bugün:** saate göre selamlama, günün menüsü, **seri (streak)**, haftalık kahve fincanı göstergesi, günün 3 işinin işaretlenmesi.
-- **Kitaplık:** Okunuyor / Okunacak / Bitti listeleri. **Google Books API** ile arama (başarısız olursa otomatik **Open Library** yedeği), elle ekleme, ilerleme çubuğu ve kaydırıcı. Son sayfaya gelince kitap otomatik "Bitti" olur.
-- **Günlük:** serbest yazım sayfaları, ruh hâli, okuma ve silme. Seans dışında da yeni sayfa yazılabilir.
+- **Kitaplık:** Okunuyor / Okunacak / Bitti sekmelerinin her biri ahşap bir kitaplıktır; kitaplar raflarda sırtları görünecek şekilde durur, kalınlıkları sayfa sayısından, renkleri kapaktan gelir, raflar doldukça yenisi açılır. Dokunulan kitap raftan öne çekilir. **Google Books API** ile arama (başarısız olursa otomatik **Open Library** yedeği), elle ekleme, ilerleme çubuğu ve kaydırıcı. Son sayfaya gelince kitap otomatik "Bitti" olur.
+- **Günlük:** tek bir spiral ciltli defter; **her gün bir sayfadır** ve sayfalar çevrilir. Sayfada günün sorusu ve cevabı, seansta yazılanlar ve sonradan eklenen notlar bir arada durur. Yazılarda başlık, duygular, etiketler, fotoğraf ve yazma ipucu. Yazarken **otomatik taslak** saklanır, sayfalar sonradan düzenlenir ve favorilenir. Türkçe arama, duygu/etiket süzgeci, **duygu takvimi** ve aylık dağılım. İsteğe bağlı **PIN kilidi** ve fotoğraflar dahil **dosyaya yedekleme / geri yükleme**.
 - **Profil:** son 7 günün grafiği ve toplam istatistikler (seans, süre, güncel/en uzun seri, çözülen bulmaca, kelime, sayfa, bitirilen kitap, ortalama ruh hâli) ve **sabah hatırlatıcısı** (her gün seçilen saatte yerel bildirim).
 - **Hesap:** kayıt ol / giriş yap / çıkış / **hesabı sil** (şifre onayıyla, tüm veriler silinir). Firebase ayarlıysa **Firebase Authentication**, değilse cihazda tuzlanmış **SHA-256** özetiyle çalışır. Her kullanıcının verisi ayrı tutulur.
 
@@ -87,7 +99,8 @@ Kitaplık ekranının üstündeki tırnak simgesinden açılır. Okunan kitaplar
 | Bildirim | `flutter_local_notifications` + `timezone` | Sabah hatırlatıcısı |
 | PDF | `pdf` + `printing` | "Kâğıda geç" çıktısı |
 | Ağ | `http` + **Google Books API** / **Open Library API** | Kitap arama, `FutureBuilder` ile yükleniyor/hata/sonuç durumları |
-| Güvenlik | `crypto` (SHA-256 + tuz) | Şifreler düz metin saklanmaz |
+| Fotoğraf ve dosya | `image_picker`, `path_provider`, `file_picker` | Günlük fotoğrafları cihazda; yedek dosyası kaydetme/açma |
+| Güvenlik | `crypto` (SHA-256 + tuz) | Şifreler ve günlük PIN'i düz metin saklanmaz |
 | Yazı tipleri | Lora + Nunito (OFL, uygulamaya gömülü) | Kâğıt / kitap hissi, internetsiz de doğru görünüm |
 | Test | `flutter_test`, `http/testing`, `fake_cloud_firestore`, `firebase_auth_mocks`, Firestore emülatörü | Birim, uçtan uca arayüz ve güvenlik kuralı testleri |
 
@@ -174,12 +187,14 @@ Başka bir Firebase projesine geçmek için:
 Veri modeli (NoSQL):
 
 ```
-users/{uid}                       ad
+users/{uid}                       ad, avatar
 invites/{kod}                     groupId
-groups/{id}                       name, code, ownerId, memberIds[], members{uid: ad}, book{title, author, pageCount}
+groups/{id}                       name, code, ownerId, memberIds[], members{uid: ad}, avatars{uid: kod}, gameRound, book{title, author, pageCount}
 groups/{id}/scores/{gün_uid}      puzzles, sudokuSeconds, minutes, onPaper
 groups/{id}/progress/{uid}        name, page
 groups/{id}/notes/{otomatik}      uid, name, text, page, createdAt
+groups/{id}/finds/{tur_kelime}    uid, round, word
+groups/{id}/messages/{otomatik}   uid, name, text, createdAt (sunucu saati)
 ```
 
 ### APK alma
@@ -199,7 +214,7 @@ flutter analyze
 flutter test
 ```
 
-90 Dart testi: bulmaca motorları (Sudoku, kelime avı, çengel, masa düzeni; yüzlerce tohumla tek çözüm/geçerlilik), tahtaların dokunma davranışı, seri/istatistik, yerel ve Firebase kimlik doğrulama (`firebase_auth_mocks`), gruplar/skor/kitap kulübü deposu (`fake_cloud_firestore`), hatırlatıcı, PDF menüsü, kitap arama ve **uçtan uca arayüz testleri** (kayıt → seans → sonuç; kâğıt modu; koda katılma → skor tablosu → kitap kulübü → spoiler koruması → gruptan ayrılma; ayrılınca ve hesap silinince grup verisinin temizlenmesi).
+132 Dart testi: bulmaca motorları (Sudoku, kelime avı, çengel, masa düzeni; yüzlerce tohumla tek çözüm/geçerlilik), tahtaların dokunma davranışı, seri/istatistik, yerel ve Firebase kimlik doğrulama (`firebase_auth_mocks`), gruplar/skor/kitap kulübü deposu (`fake_cloud_firestore`), hatırlatıcı, PDF menüsü, kitap arama ve **uçtan uca arayüz testleri** (kayıt → seans → sonuç; kâğıt modu; koda katılma → skor tablosu → kitap kulübü → spoiler koruması → gruptan ayrılma; ayrılınca ve hesap silinince grup verisinin temizlenmesi).
 
 Firestore **güvenlik kuralları** ayrıca gerçek Firestore emülatöründe 37 senaryoyla sınanır (başkası adına skor yazamama, üye olmayanın grubu görememesi, davet kodlarının listelenememesi vb.):
 
@@ -215,6 +230,7 @@ cd firestore_test && npm install && npm test
 - [x] Çengel bulmaca, Masa düzeni
 - [x] Sabah hatırlatıcısı
 - [x] "Kâğıda geç" PDF modu
+- [x] Günlük: defter tasarımı, PIN kilidi, dosyaya yedek
 - [ ] Kişisel verilerin (kitaplık, günlük) isteğe bağlı bulut yedeği
 - [ ] Barkodla (ISBN) kitap ekleme
 - [ ] Grup içinde ortak seri ve haftalık özet

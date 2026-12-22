@@ -159,6 +159,73 @@ void main() {
     );
   });
 
+  test('ortak bulmaca: ilk bulan kalır, yeni tur boş başlar', () async {
+    final g = await elif.createGroup('Oyun');
+    await can.joinGroup(g.code);
+    expect(g.gameRound, 1);
+    await can.claimWord(g.id, round: 1, word: 3);
+    await elif.claimWord(g.id, round: 1, word: 3);
+    await elif.claimWord(g.id, round: 1, word: 0);
+    expect(await can.watchFoundWords(g.id, 1).first, {3: 'u2', 0: 'u1'});
+
+    // İkisi birden basarsa tur atlanmaz.
+    await can.startNextRound(g.id, 1);
+    await elif.startNextRound(g.id, 1);
+    expect((await can.watchGroup(g.id).first)!.gameRound, 2);
+    expect(await can.watchFoundWords(g.id, 2).first, isEmpty);
+
+    await can.leaveAllGroups();
+    expect(await elif.watchFoundWords(g.id, 1).first, {0: 'u1'});
+    await elif.leaveGroup(g.id);
+    expect((await db.collection('groups/${g.id}/finds').get()).docs, isEmpty);
+  });
+
+  test('avatar tüm gruplara ve sonradan girilenlere taşınır', () async {
+    final a = await elif.createGroup('A');
+    await can.joinGroup(a.code);
+    await can.setAvatar('2.5.1');
+    expect((await elif.watchGroup(a.id).first)!.avatars, {'u2': '2.5.1'});
+
+    final b = await elif.createGroup('B');
+    expect((await can.joinGroup(b.code)).avatars, {'u2': '2.5.1'});
+    expect((await can.createGroup('C')).avatars, {'u2': '2.5.1'});
+
+    await can.leaveGroup(a.id);
+    expect((await elif.watchGroup(a.id).first)!.avatars, isEmpty);
+  });
+
+  test('sohbet: iki üye yazışır, mesaj silinir, boş mesaj gitmez', () async {
+    final g = await elif.createGroup('Sohbet');
+    await can.joinGroup(g.code);
+    await elif.sendMessage(g.id, '  Günaydın! ');
+    await Future<void>.delayed(const Duration(milliseconds: 5));
+    await can.sendMessage(g.id, 'Sana da');
+    await can.sendMessage(g.id, '   ');
+
+    final messages = await elif.watchMessages(g.id).first;
+    expect(messages.map((m) => '${m.name}: ${m.text}'), [
+      'Can: Sana da',
+      'Elif: Günaydın!',
+    ]);
+    expect(messages.first.uid, 'u2');
+    expect(messages.first.sentAt, isNotNull);
+
+    await can.deleteMessage(g.id, messages.first.id);
+    expect((await elif.watchMessages(g.id).first).single.text, 'Günaydın!');
+  });
+
+  test('son üye çıkınca 400\'den uzun sohbet de tamamen silinir', () async {
+    final g = await elif.createGroup('Uzun');
+    for (var i = 0; i < 401; i++) {
+      await elif.sendMessage(g.id, 'm$i');
+    }
+    await elif.leaveGroup(g.id);
+    expect(
+      (await db.collection('groups/${g.id}/messages').get()).docs,
+      isEmpty,
+    );
+  });
+
   test('ayrılan üyenin skoru ve ilerlemesi silinir, notu kalır', () async {
     final g = await elif.createGroup('Masa');
     await can.joinGroup(g.code);
@@ -174,10 +241,12 @@ void main() {
     );
     await can.updateProgress(g.id, 20);
     await can.addNote(g.id, text: 'Not', page: 5);
+    await can.sendMessage(g.id, 'Hoşça kalın');
     await can.leaveGroup(g.id);
     expect(await elif.watchScores(g.id, 'd').first, isEmpty);
     expect(await elif.watchProgress(g.id).first, isEmpty);
     expect(await elif.watchNotes(g.id).first, hasLength(1));
+    expect(await elif.watchMessages(g.id).first, hasLength(1));
   });
 
   test('hesap silmede tüm gruplardan çıkılır, notlar da silinir', () async {
@@ -185,9 +254,12 @@ void main() {
     await can.joinGroup(a.code);
     await can.createGroup('Yalnız');
     await can.addNote(a.id, text: 'Not', page: 5);
+    await can.sendMessage(a.id, 'Selam');
+    await elif.sendMessage(a.id, 'Merhaba');
     await can.leaveAllGroups();
     expect(await can.watchGroups().first, isEmpty);
     expect(await elif.watchNotes(a.id).first, isEmpty);
+    expect((await elif.watchMessages(a.id).first).single.name, 'Elif');
     expect((await elif.watchGroup(a.id).first)!.members.keys, ['u1']);
   });
 

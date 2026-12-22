@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sabah_masasi/content/crossword_words.dart';
 import 'package:sabah_masasi/games/crossword/crossword.dart';
+import 'package:sabah_masasi/games/crossword/group_crossword.dart';
 import 'package:sabah_masasi/games/word_search/word_search.dart';
 
 /// Izgarada soldan sağa ve yukarıdan aşağı okunan, 2+ harfli her dizi
@@ -41,6 +42,23 @@ void expectValid(CrosswordPuzzle p) {
 }
 
 void main() {
+  test('ortak bulmaca: her üyede aynı, her turda ve grupta farklı', () {
+    String shape(String group, int round) => groupCrossword(
+      group,
+      round,
+    ).words.map((w) => '${w.answer}${w.row},${w.col}${w.across}').join(' ');
+    expect(shape('g1', 1), shape('g1', 1));
+    expect(shape('g1', 1), isNot(shape('g1', 2)));
+    expect(shape('g1', 1), isNot(shape('g2', 1)));
+    for (var round = 1; round <= 100; round++) {
+      // Güvenlik kuralı kelime sırasını 0-11 ile sınırlar.
+      expect(
+        groupCrossword('grup', round).words.length,
+        inInclusiveRange(9, 12),
+      );
+    }
+  });
+
   test('her tohumla geçerli, numaralı ve birbirine bağlı bulmaca kurulur', () {
     for (var seed = 0; seed < 60; seed++) {
       final p = CrosswordGenerator(Random(seed))

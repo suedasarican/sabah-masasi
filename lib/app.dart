@@ -5,6 +5,7 @@ import 'core/date_utils.dart';
 import 'core/theme.dart';
 import 'data/auth_repository.dart';
 import 'data/book_search_service.dart';
+import 'data/journal_photos.dart';
 import 'data/local_store.dart';
 import 'data/social_repository.dart';
 import 'data/user_data_repository.dart';
@@ -12,10 +13,12 @@ import 'models/app_user.dart';
 import 'models/session.dart';
 import 'models/social.dart';
 import 'screens/auth/login_screen.dart';
+import 'services/journal_files.dart';
 import 'services/reminder_scheduler.dart';
 import 'screens/home/home_shell.dart';
 import 'state/auth_provider.dart';
 import 'state/cup_provider.dart';
+import 'state/journal_lock_provider.dart';
 import 'state/journal_provider.dart';
 import 'state/library_provider.dart';
 import 'state/quote_provider.dart';
@@ -30,6 +33,8 @@ class SabahMasasiApp extends StatelessWidget {
     this.reminderScheduler,
     this.authRepository,
     this.socialRepositoryFor,
+    this.photoStoreFor,
+    this.journalFiles = const DeviceJournalFiles(),
   });
 
   final LocalStore store;
@@ -45,11 +50,20 @@ class SabahMasasiApp extends StatelessWidget {
   /// Gruplar sekmesi çevrimdışı uyarısı gösterir.
   final SocialRepository Function(AppUser user)? socialRepositoryFor;
 
+  /// Verilmezse platforma uygun fotoğraf deposu kullanılır.
+  final PhotoStore Function(String userId)? photoStoreFor;
+  final JournalFiles journalFiles;
+
+  PhotoStore _photosOf(String userId) =>
+      photoStoreFor?.call(userId) ?? PhotoStore.forPlatform(store, userId);
+
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
         Provider<LocalStore>.value(value: store),
+        Provider<JournalFiles>.value(value: journalFiles),
+        Provider<PhotoStore Function(String)>.value(value: _photosOf),
         Provider<SocialRepository Function(AppUser)?>.value(
           value: socialRepositoryFor,
         ),
@@ -63,9 +77,10 @@ class SabahMasasiApp extends StatelessWidget {
           ),
         ),
         ChangeNotifierProvider<AuthProvider>(
-          create: (_) =>
-              AuthProvider(authRepository ?? LocalAuthRepository(store))
-                ..restore(),
+          create: (_) => AuthProvider(
+            authRepository ?? LocalAuthRepository(store),
+            onAccountDeleted: (id) => _photosOf(id).clear(),
+          )..restore(),
         ),
       ],
       child: MaterialApp(
@@ -130,7 +145,15 @@ class _UserScope extends StatelessWidget {
           )..load(),
         ),
         ChangeNotifierProvider(create: (_) => LibraryProvider(repo)..load()),
-        ChangeNotifierProvider(create: (_) => JournalProvider(repo)..load()),
+        ChangeNotifierProvider(
+          create: (context) => JournalProvider(
+            repo,
+            context.read<PhotoStore Function(String)>()(user),
+          )..load(),
+        ),
+        ChangeNotifierProvider(
+          create: (_) => JournalLockProvider(repo)..load(),
+        ),
         ChangeNotifierProvider(create: (_) => QuoteProvider(repo)..load()),
         ChangeNotifierProvider(create: (_) => CupProvider(repo)..load()),
       ],

@@ -29,6 +29,10 @@ abstract interface class AuthRepository {
   Future<AppUser> signIn({required String email, required String password});
   Future<void> signOut();
 
+  /// Açık hesabın şifresini doğrular; yanlışsa [AuthException] atar.
+  /// Unutulan günlük PIN'ini kaldırmak için kullanılır.
+  Future<void> verifyPassword(String password);
+
   /// Hesabı ve kullanıcıya ait tüm verileri kalıcı olarak siler.
   /// Yanlışlıkla silmeyi önlemek için şifre yeniden istenir.
   Future<void> deleteAccount({required String password});
@@ -117,15 +121,20 @@ class LocalAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> deleteAccount({required String password}) async {
-    final user = _current;
-    if (user == null) throw const AuthException('Oturum açık değil.');
-    final users = _users();
-    final record = users[user.email] as Map?;
+  Future<void> verifyPassword(String password) async {
+    final record = _users()[_current?.email] as Map?;
     if (record == null ||
         _hash(password, record['salt'] as String) != record['hash']) {
       throw const AuthException('Şifre hatalı.');
     }
+  }
+
+  @override
+  Future<void> deleteAccount({required String password}) async {
+    final user = _current;
+    if (user == null) throw const AuthException('Oturum açık değil.');
+    await verifyPassword(password);
+    final users = _users();
     users.remove(user.email);
     await _store.writeJson(_usersKey, users);
     // Kitaplık, günlük, plan ve seans kayıtları ("u.<id>." ile başlar).

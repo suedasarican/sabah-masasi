@@ -51,18 +51,79 @@ service cloud.firestore {
         && request.resource.data.name.size() > 0
         && request.resource.data.name.size() <= 60;
 
-      // Üyeler grubu düzenleyebilir (kitap, ayrılma); davet kodu değişmez.
-      // Üye olmayan biri yalnızca KENDİNİ ekleyebilir (koda katılma).
+      // Kimse başkasının üyeliğine ya da adına dokunamaz; davet kodu değişmez.
       allow update: if signedIn()
-        && request.resource.data.code == resource.data.code
-        && (
-          request.auth.uid in resource.data.memberIds
-          || (
-            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds', 'members'])
-            && request.resource.data.memberIds.toSet()
-                 == resource.data.memberIds.toSet().union([request.auth.uid].toSet())
-          )
-        );
+        && (changesBook() || changesOwnAvatar() || startsNextRound()
+          || joinsSelf() || leavesSelf());
+
+      function changedKeys() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+
+      // members haritasında yalnızca kendi adı değişmiş.
+      function touchesOnlyOwnName() {
+        return request.resource.data.members.diff(resource.data.members)
+          .affectedKeys().hasOnly([request.auth.uid]);
+      }
+
+      function changesBook() {
+        return request.auth.uid in resource.data.memberIds
+          && changedKeys().hasOnly(['book']);
+      }
+
+      // Ortak bulmaca: tur yalnızca bir sonrakine geçer.
+      function startsNextRound() {
+        return request.auth.uid in resource.data.memberIds
+          && changedKeys().hasOnly(['gameRound'])
+          && request.resource.data.gameRound is int
+          && request.resource.data.gameRound == resource.data.get('gameRound', 1) + 1;
+      }
+
+      // avatars haritasında yalnızca kendi avatarı değişmiş.
+      function touchesOnlyOwnAvatar() {
+        return request.resource.data.get('avatars', {})
+          .diff(resource.data.get('avatars', {}))
+          .affectedKeys().hasOnly([request.auth.uid]);
+      }
+
+      // Avatar kodu "hayvan.renk.süs" biçimindedir, ör. "2.5.1".
+      function changesOwnAvatar() {
+        return request.auth.uid in resource.data.memberIds
+          && changedKeys().hasOnly(['avatars'])
+          && touchesOnlyOwnAvatar()
+          && request.resource.data.avatars[request.auth.uid] is string
+          && request.resource.data.avatars[request.auth.uid]
+               .matches('^[0-9]{1,2}[.][0-9]{1,2}[.][0-9]{1,2}$');
+      }
+
+      // Koda katılma: yalnızca KENDİNİ, bir kez ekler.
+      function joinsSelf() {
+        return changedKeys().hasOnly(['memberIds', 'members'])
+          && request.resource.data.memberIds.toSet()
+               == resource.data.memberIds.toSet().union([request.auth.uid].toSet())
+          && request.resource.data.memberIds.size()
+               == request.resource.data.memberIds.toSet().size()
+          && request.resource.data.members[request.auth.uid] is string
+          && touchesOnlyOwnName();
+      }
+
+      // Ayrılma: yalnızca kendini çıkarır. Kurucu, sahipliği kalan bir üyeye
+      // devreder; başkası sahipliği değiştiremez.
+      function leavesSelf() {
+        return request.auth.uid in resource.data.memberIds
+          && changedKeys().hasOnly(['memberIds', 'members', 'avatars', 'ownerId'])
+          && touchesOnlyOwnAvatar()
+          && !(request.auth.uid in request.resource.data.get('avatars', {}))
+          && request.resource.data.memberIds.toSet()
+               == resource.data.memberIds.toSet().difference([request.auth.uid].toSet())
+          && request.resource.data.memberIds.size()
+               == request.resource.data.memberIds.toSet().size()
+          && touchesOnlyOwnName()
+          && !(request.auth.uid in request.resource.data.members)
+          && (resource.data.ownerId == request.auth.uid
+            ? request.resource.data.ownerId in request.resource.data.memberIds
+            : request.resource.data.ownerId == resource.data.ownerId);
+      }
 
       // Grup yalnızca son üye ayrılırken silinir.
       allow delete: if signedIn()
@@ -100,6 +161,39 @@ service cloud.firestore {
           && request.resource.data.text is string
           && request.resource.data.text.size() > 0
           && request.resource.data.text.size() <= 1000;
+        allow delete: if (isMemberOf(gid) && resource.data.uid == request.auth.uid)
+          || isLastMember(gid);
+      }
+
+      // Ortak bulmacada bulunan kelimeler: belge kimliği "tur_kelime". İlk
+      // bulan yazar, sonradan değiştirilemez; yalnızca oynanan tura yazılır.
+      match /finds/{findId} {
+        allow read: if isMemberOf(gid);
+        allow create: if isMemberOf(gid)
+          && request.resource.data.keys().hasOnly(['uid', 'round', 'word'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.round is int
+          && request.resource.data.round == get(groupPath(gid)).data.get('gameRound', 1)
+          && request.resource.data.word is int
+          && request.resource.data.word >= 0
+          && request.resource.data.word < 12
+          && findId == string(request.resource.data.round) + '_' + string(request.resource.data.word);
+        allow delete: if (isMemberOf(gid) && resource.data.uid == request.auth.uid)
+          || isLastMember(gid);
+      }
+
+      // Sohbet: üyeler okur, herkes kendi adına yazar, yalnızca kendi mesajını
+      // siler. Mesaj düzenlenemez; saat sunucudan gelir.
+      match /messages/{messageId} {
+        allow read: if isMemberOf(gid);
+        allow create: if isMemberOf(gid)
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'text', 'createdAt'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.name == get(groupPath(gid)).data.members[request.auth.uid]
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 1000
+          && request.resource.data.createdAt == request.time;
         allow delete: if (isMemberOf(gid) && resource.data.uid == request.auth.uid)
           || isLastMember(gid);
       }

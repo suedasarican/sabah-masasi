@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -24,19 +26,54 @@ class _CooldownStageState extends State<CooldownStage> {
   Mood? _mood;
   late final String _prompt;
 
+  /// Uygulama kapanırsa yazı kaybolmasın diye taslak saklanır; açılışta
+  /// günlüğe eklenir (bkz. [JournalProvider.load]).
+  late final JournalProvider _journal;
+  late final AppLifecycleListener _lifecycle;
+  Timer? _draftTimer;
+
   @override
   void initState() {
     super.initState();
     _prompt = context.read<RoutineProvider>().todayContent.writingPrompt;
-    _text.addListener(() => setState(() {}));
+    _journal = context.read<JournalProvider>();
+    _lifecycle = AppLifecycleListener(onHide: _saveDraft);
+    _text.addListener(_onChanged);
     widget.hooks.onLeave = _save;
   }
 
   @override
   void dispose() {
+    _draftTimer?.cancel();
+    _lifecycle.dispose();
     _text.dispose();
     super.dispose();
   }
+
+  void _onChanged() {
+    setState(() {});
+    _draftTimer?.cancel();
+    _draftTimer = Timer(const Duration(milliseconds: 500), _saveDraft);
+  }
+
+  void _saveDraft() {
+    // Aşama kaydedildiyse taslak artık gereksizdir.
+    if (_saved) return;
+    _draftTimer?.cancel();
+    _journal.saveDraft(
+      JournalProvider.sessionDraft,
+      JournalEntry(
+        id: JournalProvider.sessionDraft,
+        createdAt: DateTime.now(),
+        text: _text.text,
+        mood: _mood,
+        fromSession: true,
+        prompt: _prompt,
+      ),
+    );
+  }
+
+  bool _saved = false;
 
   int get _wordCount => _text.text.trim().isEmpty
       ? 0
@@ -45,12 +82,19 @@ class _CooldownStageState extends State<CooldownStage> {
   Future<void> _save() async {
     final controller = context.read<SessionController>();
     controller.moodScore = _mood?.score;
-    if (_text.text.trim().isEmpty) return;
-    final entry = await context.read<JournalProvider>().add(
+    _saved = true;
+    _draftTimer?.cancel();
+    if (_text.text.trim().isEmpty) {
+      await _journal.clearDraft(JournalProvider.sessionDraft);
+      return;
+    }
+    final entry = await _journal.add(
       text: _text.text,
-      mood: _mood ?? Mood.ok,
+      mood: _mood,
+      fromSession: true,
       prompt: _prompt,
     );
+    await _journal.clearDraft(JournalProvider.sessionDraft);
     controller.journalWords = entry.wordCount;
   }
 
@@ -73,7 +117,10 @@ class _CooldownStageState extends State<CooldownStage> {
                 child: InkWell(
                   key: Key('mood-${m.name}'),
                   borderRadius: BorderRadius.circular(16),
-                  onTap: () => setState(() => _mood = m),
+                  onTap: () {
+                    setState(() => _mood = m);
+                    _onChanged();
+                  },
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 150),
                     padding: const EdgeInsets.all(10),

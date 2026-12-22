@@ -1,6 +1,9 @@
+import 'dart:math' as math;
+
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
+import '../core/text_utils.dart';
 import '../data/user_data_repository.dart';
 import '../models/book.dart';
 
@@ -11,6 +14,10 @@ class LibraryProvider extends ChangeNotifier {
   final UserDataRepository _repository;
   List<Book> _books = [];
   bool _loaded = false;
+
+  /// Durumu elle "Bitti" yapılan kitapların önceki sayfası. Yanlışlıkla
+  /// "Bitti"ye dokunulursa geri alınınca kalınan sayfa kaybolmaz.
+  final Map<String, int> _pageBeforeFinish = {};
 
   bool get loaded => _loaded;
   List<Book> get books => List.unmodifiable(_books);
@@ -29,7 +36,13 @@ class LibraryProvider extends ChangeNotifier {
   }
 
   Future<void> load() async {
-    _books = await _repository.loadBooks();
+    _books = [
+      for (final b in await _repository.loadBooks())
+        // Eski sürümde "Okudum" diye eklenen kitaplar 0. sayfada kalıyordu.
+        b.status == BookStatus.finished && b.currentPage < b.pageCount
+            ? b.copyWith(currentPage: b.pageCount)
+            : b,
+    ];
     _loaded = true;
     notifyListeners();
   }
@@ -42,6 +55,8 @@ class LibraryProvider extends ChangeNotifier {
     String? isbn,
     BookStatus status = BookStatus.reading,
   }) async {
+    final now = DateTime.now();
+    final finished = status == BookStatus.finished;
     final book = Book(
       id: const Uuid().v4(),
       title: title.trim(),
@@ -50,7 +65,9 @@ class LibraryProvider extends ChangeNotifier {
       thumbnailUrl: thumbnailUrl,
       isbn: isbn,
       status: status,
-      addedAt: DateTime.now(),
+      addedAt: now,
+      currentPage: finished ? pageCount : 0,
+      finishedAt: finished ? now : null,
     );
     _books = [..._books, book];
     await _persist();
@@ -58,11 +75,39 @@ class LibraryProvider extends ChangeNotifier {
   }
 
   /// Bu kitap zaten kitaplıkta mı? (Aynı kitabın iki kez eklenmesini önler.)
-  bool contains({String? isbn, required String title}) => _books.any(
-    (b) =>
-        (isbn != null && b.isbn == isbn) ||
-        b.title.toLowerCase() == title.trim().toLowerCase(),
-  );
+  bool contains({
+    String? isbn,
+    required String title,
+    List<String> authors = const [],
+  }) => findExisting(isbn: isbn, title: title, authors: authors) != null;
+
+  /// Kitaplıktaki aynı kitabı bulur: ISBN'i ya da adı ve yazarı aynı olan.
+  /// Yazarlardan biri bilinmiyorsa yalnızca ada bakılır.
+  Book? findExisting({
+    String? isbn,
+    required String title,
+    List<String> authors = const [],
+  }) {
+    final wantedTitle = _foldTitle(title);
+    final wantedAuthors = authors.map(_foldAuthor).toSet();
+    for (final b in _books) {
+      if (isbn != null && b.isbn == isbn) return b;
+      if (_foldTitle(b.title) != wantedTitle) continue;
+      if (wantedAuthors.isEmpty ||
+          b.authors.isEmpty ||
+          b.authors.map(_foldAuthor).any(wantedAuthors.contains)) {
+        return b;
+      }
+    }
+    return null;
+  }
+
+  static String _foldTitle(String s) =>
+      foldTurkish(s).trim().replaceAll(RegExp(r'\s+'), ' ');
+
+  /// "J.R.R. Tolkien" ile "J. R. R. Tolkien" aynı yazardır.
+  static String _foldAuthor(String s) =>
+      foldTurkish(s).replaceAll(RegExp(r'[\s.,\-]+'), '');
 
   /// Okunan sayfayı günceller ve kaç sayfa ilerlendiğini döndürür.
   ///
@@ -72,7 +117,7 @@ class LibraryProvider extends ChangeNotifier {
   Future<int> updateProgress(String id, int page) async {
     final book = byId(id);
     if (book == null) return 0;
-    final maxPage = book.pageCount > 0 ? book.pageCount : page;
+    final maxPage = book.pageCount > 0 ? book.pageCount : math.max(page, 0);
     final newPage = page.clamp(0, maxPage);
     final diff = newPage - book.currentPage;
     final finished = book.pageCount > 0 && newPage >= book.pageCount;
@@ -85,6 +130,7 @@ class LibraryProvider extends ChangeNotifier {
       status = BookStatus.reading;
     }
     final wasFinished = book.status == BookStatus.finished;
+    _pageBeforeFinish.remove(id);
 
     _replace(
       book.copyWith(
@@ -100,13 +146,21 @@ class LibraryProvider extends ChangeNotifier {
 
   Future<void> setStatus(String id, BookStatus status) async {
     final book = byId(id);
-    if (book == null) return;
+    if (book == null || book.status == status) return;
+
+    int? page;
+    if (status == BookStatus.finished) {
+      _pageBeforeFinish[id] = book.currentPage;
+      if (book.pageCount > 0) page = book.pageCount;
+    } else if (book.status == BookStatus.finished) {
+      // Yeniden okunacak kitap son sayfada kalmaz.
+      final before = _pageBeforeFinish.remove(id);
+      if (book.pageCount > 0) page = before ?? 0;
+    }
     _replace(
       book.copyWith(
         status: status,
-        currentPage: status == BookStatus.finished && book.pageCount > 0
-            ? book.pageCount
-            : null,
+        currentPage: page,
         finishedAt: status == BookStatus.finished ? DateTime.now() : null,
         clearFinishedAt: status != BookStatus.finished,
       ),
@@ -121,8 +175,11 @@ class LibraryProvider extends ChangeNotifier {
       book.copyWith(
         title: title,
         pageCount: pageCount,
-        // Yeni sayfa sayısı, kaldığın sayfadan küçük olamaz.
-        currentPage: pageCount != null && pageCount < book.currentPage
+        // Kaldığın sayfa toplamı aşamaz; bitmiş kitap hep son sayfadadır.
+        currentPage:
+            pageCount != null &&
+                (pageCount < book.currentPage ||
+                    book.status == BookStatus.finished)
             ? pageCount
             : null,
       ),

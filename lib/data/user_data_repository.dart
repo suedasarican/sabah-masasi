@@ -14,7 +14,16 @@ abstract interface class UserDataRepository {
   Future<List<JournalEntry>> loadJournal();
   Future<void> saveJournal(List<JournalEntry> entries);
 
+  /// Kaydedilmemiş günlük sayfası; null yazmak taslağı siler.
+  Future<Map<String, dynamic>?> loadJournalDraft(String key);
+  Future<void> saveJournalDraft(String key, Map<String, dynamic>? draft);
+
+  /// Günlük kilidinin ayarı; null yazmak kilidi kaldırır.
+  Future<Map<String, dynamic>?> loadJournalLock();
+  Future<void> saveJournalLock(Map<String, dynamic>? config);
+
   Future<DailyPlan?> loadPlan(String day);
+  Future<List<DailyPlan>> loadPlans();
   Future<void> savePlan(DailyPlan plan);
 
   Future<List<SessionRecord>> loadSessions();
@@ -56,11 +65,36 @@ class LocalUserDataRepository implements UserDataRepository {
     entries.map((e) => e.toJson()).toList(),
   );
 
+  Future<void> _writeOrRemove(String key, Map<String, dynamic>? value) =>
+      value == null ? _store.remove(key) : _store.writeJson(key, value);
+
+  @override
+  Future<Map<String, dynamic>?> loadJournalDraft(String key) async =>
+      _store.readMap(_key('journalDraft.$key'));
+
+  @override
+  Future<void> saveJournalDraft(String key, Map<String, dynamic>? draft) =>
+      _writeOrRemove(_key('journalDraft.$key'), draft);
+
+  @override
+  Future<Map<String, dynamic>?> loadJournalLock() async =>
+      _store.readMap(_key('journalLock'));
+
+  @override
+  Future<void> saveJournalLock(Map<String, dynamic>? config) =>
+      _writeOrRemove(_key('journalLock'), config);
+
   @override
   Future<DailyPlan?> loadPlan(String day) async {
     final json = _store.readMap(_key('plan.$day'));
     return json == null ? null : DailyPlan.fromJson(json);
   }
+
+  @override
+  Future<List<DailyPlan>> loadPlans() async => [
+    for (final key in _store.keysWithPrefix(_key('plan.')).toList())
+      DailyPlan.fromJson(_store.readMap(key)!),
+  ];
 
   @override
   Future<void> savePlan(DailyPlan plan) =>
