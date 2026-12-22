@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 import '../../core/theme.dart';
 import '../../models/book.dart';
 import '../../state/library_provider.dart';
+import '../../state/quote_provider.dart';
+import '../quotes/quote_editor.dart';
 import 'book_cover.dart';
 
 Future<void> showBookDetail(BuildContext context, String bookId) {
@@ -202,7 +204,24 @@ class _BookDetailState extends State<_BookDetail> {
                 ),
               ],
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 16),
+            Builder(
+              builder: (context) {
+                final count = context
+                    .watch<QuoteProvider>()
+                    .forBook(book.title)
+                    .length;
+                return OutlinedButton.icon(
+                  key: const Key('book-add-quote'),
+                  onPressed: () => showQuoteEditor(context, book: book),
+                  icon: const Icon(Icons.format_quote_outlined),
+                  label: Text(
+                    count == 0 ? 'Alıntı ekle' : 'Alıntı ekle · $count kayıtlı',
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 12),
             TextButton.icon(
               style: TextButton.styleFrom(foregroundColor: AppColors.error),
               onPressed: () => _delete(book),

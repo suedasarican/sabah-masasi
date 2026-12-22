@@ -6,6 +6,7 @@ import '../../../games/word_search/word_search.dart';
 import '../../../games/word_search/word_search_board.dart';
 import '../../../models/book.dart';
 import '../../../state/library_provider.dart';
+import '../../../state/quote_provider.dart';
 import '../../../state/session_controller.dart';
 import '../../library/book_cover.dart';
 import '../../library/manual_book_dialog.dart';
@@ -34,6 +35,7 @@ class _PeakStageState extends State<PeakStage> {
   _PeakTab _tab = _PeakTab.words;
   String? _bookId;
   final _page = TextEditingController();
+  final _quote = TextEditingController();
 
   @override
   void initState() {
@@ -48,18 +50,28 @@ class _PeakStageState extends State<PeakStage> {
   @override
   void dispose() {
     _page.dispose();
+    _quote.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
     final page = int.tryParse(_page.text.trim());
-    if (_bookId == null || page == null) return;
+    final library = context.read<LibraryProvider>();
+    final book = _bookId == null ? null : library.byId(_bookId!);
+    if (book == null) return;
     final controller = context.read<SessionController>();
-    final read = await context.read<LibraryProvider>().updateProgress(
-      _bookId!,
-      page,
+    final quotes = context.read<QuoteProvider>();
+    if (page != null) {
+      controller.pagesRead += await library.updateProgress(book.id, page);
+    }
+    // İsteğe bağlı alıntı; boşsa sağlayıcı kaydetmez.
+    await quotes.add(
+      text: _quote.text,
+      bookTitle: book.title,
+      author: book.authors.join(', '),
+      bookId: book.id,
+      page: page,
     );
-    controller.pagesRead += read;
   }
 
   Future<void> _quickAddBook() async {
@@ -191,6 +203,24 @@ class _PeakStageState extends State<PeakStage> {
                 ? null
                 : 'Önceki: ${selected.currentPage}'
                       '${selected.pageCount > 0 ? ' / ${selected.pageCount}' : ''}',
+          ),
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          key: const Key('peak-quote'),
+          controller: _quote,
+          minLines: 2,
+          maxLines: 4,
+          textCapitalization: TextCapitalization.sentences,
+          style: const TextStyle(
+            fontFamily: AppFonts.serif,
+            fontStyle: FontStyle.italic,
+            height: 1.4,
+          ),
+          decoration: const InputDecoration(
+            labelText: 'Aklında kalan bir cümle? (isteğe bağlı)',
+            helperText: 'Alıntı defterine eklenir.',
+            alignLabelWithHint: true,
           ),
         ),
       ],

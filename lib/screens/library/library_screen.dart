@@ -8,6 +8,7 @@ import '../../widgets/common.dart';
 import 'book_cover.dart';
 import 'book_detail_sheet.dart';
 import 'book_search_screen.dart';
+import '../quotes/quotes_screen.dart';
 
 /// Kitaplık: Okunuyor / Okunacak / Bitti sekmeleri.
 class LibraryScreen extends StatelessWidget {
@@ -27,6 +28,17 @@ class LibraryScreen extends StatelessWidget {
       child: Scaffold(
         appBar: AppBar(
           title: const Text('Kitaplık'),
+          actions: [
+            IconButton(
+              key: const Key('open-quotes'),
+              tooltip: 'Alıntı defteri',
+              icon: const Icon(Icons.format_quote_outlined),
+              onPressed: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const QuotesScreen())),
+            ),
+            const SizedBox(width: 4),
+          ],
           bottom: TabBar(
             labelColor: AppColors.espresso,
             indicatorColor: AppColors.espresso,
