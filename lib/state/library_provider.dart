@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
-import '../core/text_utils.dart';
 import '../data/user_data_repository.dart';
 import '../models/book.dart';
 
@@ -81,33 +80,13 @@ class LibraryProvider extends ChangeNotifier {
     List<String> authors = const [],
   }) => findExisting(isbn: isbn, title: title, authors: authors) != null;
 
-  /// Kitaplıktaki aynı kitabı bulur: ISBN'i ya da adı ve yazarı aynı olan.
-  /// Yazarlardan biri bilinmiyorsa yalnızca ada bakılır.
   Book? findExisting({
     String? isbn,
     required String title,
     List<String> authors = const [],
   }) {
-    final wantedTitle = _foldTitle(title);
-    final wantedAuthors = authors.map(_foldAuthor).toSet();
-    for (final b in _books) {
-      if (isbn != null && b.isbn == isbn) return b;
-      if (_foldTitle(b.title) != wantedTitle) continue;
-      if (wantedAuthors.isEmpty ||
-          b.authors.isEmpty ||
-          b.authors.map(_foldAuthor).any(wantedAuthors.contains)) {
-        return b;
-      }
-    }
-    return null;
+    return findSameBook(_books, isbn: isbn, title: title, authors: authors);
   }
-
-  static String _foldTitle(String s) =>
-      foldTurkish(s).trim().replaceAll(RegExp(r'\s+'), ' ');
-
-  /// "J.R.R. Tolkien" ile "J. R. R. Tolkien" aynı yazardır.
-  static String _foldAuthor(String s) =>
-      foldTurkish(s).replaceAll(RegExp(r'[\s.,\-]+'), '');
 
   /// Okunan sayfayı günceller ve kaç sayfa ilerlendiğini döndürür.
   ///

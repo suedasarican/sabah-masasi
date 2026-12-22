@@ -14,7 +14,25 @@ import 'manual_book_dialog.dart';
 /// Kitap arama ekranı. API isteği asenkron yapılır ve sonuç
 /// FutureBuilder ile yükleniyor / hata / sonuç durumlarına göre çizilir.
 class BookSearchScreen extends StatefulWidget {
-  const BookSearchScreen({super.key});
+  const BookSearchScreen({
+    super.key,
+    this.onAdd,
+    this.statusLabel = _ownLabel,
+    this.addTooltip = 'Kitaplığa ekle',
+  });
+
+  /// Verilirse kitap kişisel kitaplık yerine buraya eklenir (ör. grubun
+  /// rafı). Eklenemezse nedenini gösterip null döner; ekran açık kalır.
+  final Future<Book?> Function(
+    BuildContext context,
+    BookSearchResult result,
+    BookStatus status,
+  )?
+  onAdd;
+  final String Function(BookStatus status) statusLabel;
+  final String addTooltip;
+
+  static String _ownLabel(BookStatus s) => s.label;
 
   @override
   State<BookSearchScreen> createState() => _BookSearchScreenState();
@@ -24,6 +42,9 @@ class _BookSearchScreenState extends State<BookSearchScreen> {
   final _query = TextEditingController();
   Future<List<BookSearchResult>>? _results;
   Timer? _debounce;
+
+  /// Kitap eklenirken ikinci dokunuş aynı kitabı bir daha eklemesin.
+  bool _adding = false;
 
   @override
   void dispose() {
@@ -50,10 +71,27 @@ class _BookSearchScreenState extends State<BookSearchScreen> {
   }
 
   Future<void> _add(BookSearchResult r, BookStatus status) async {
+    if (_adding) return;
+    _adding = true;
+    try {
+      final add = widget.onAdd ?? _addToLibrary;
+      final book = await add(context, r, status);
+      // Rafı gösteren ekran yeni kitabı yerinde gösterir.
+      if (book != null && mounted) Navigator.of(context).pop(book);
+    } finally {
+      _adding = false;
+    }
+  }
+
+  Future<Book?> _addToLibrary(
+    BuildContext context,
+    BookSearchResult r,
+    BookStatus status,
+  ) async {
     final library = context.read<LibraryProvider>();
     if (library.contains(isbn: r.isbn, title: r.title, authors: r.authors)) {
       showSnack(context, 'Bu kitap zaten kitaplığında.');
-      return;
+      return null;
     }
     final book = await library.add(
       title: r.title,
@@ -63,13 +101,13 @@ class _BookSearchScreenState extends State<BookSearchScreen> {
       isbn: r.isbn,
       status: status,
     );
-    if (!mounted) return;
-    showSnack(
-      context,
-      '"${r.title}" ${status.label.toLowerCase()} listesine eklendi.',
-    );
-    // Kitaplık ekranı yeni kitabı rafında gösterir.
-    Navigator.of(context).pop(book);
+    if (context.mounted) {
+      showSnack(
+        context,
+        '"${r.title}" ${status.label.toLowerCase()} listesine eklendi.',
+      );
+    }
+    return book;
   }
 
   Future<void> _manualAdd() async {
@@ -158,6 +196,8 @@ class _BookSearchScreenState extends State<BookSearchScreen> {
                         separatorBuilder: (_, _) => const Divider(height: 1),
                         itemBuilder: (context, i) => _ResultTile(
                           result: results[i],
+                          tooltip: widget.addTooltip,
+                          statusLabel: widget.statusLabel,
                           onAdd: (status) => _add(results[i], status),
                         ),
                       );
@@ -171,9 +211,16 @@ class _BookSearchScreenState extends State<BookSearchScreen> {
 }
 
 class _ResultTile extends StatelessWidget {
-  const _ResultTile({required this.result, required this.onAdd});
+  const _ResultTile({
+    required this.result,
+    required this.tooltip,
+    required this.statusLabel,
+    required this.onAdd,
+  });
 
   final BookSearchResult result;
+  final String tooltip;
+  final String Function(BookStatus status) statusLabel;
   final void Function(BookStatus status) onAdd;
 
   @override
@@ -214,7 +261,7 @@ class _ResultTile extends StatelessWidget {
             ),
           ),
           PopupMenuButton<BookStatus>(
-            tooltip: 'Kitaplığa ekle',
+            tooltip: tooltip,
             icon: const Icon(
               Icons.add_circle_outline,
               color: AppColors.espresso,
@@ -226,7 +273,7 @@ class _ResultTile extends StatelessWidget {
                 BookStatus.toRead,
                 BookStatus.finished,
               ])
-                PopupMenuItem(value: s, child: Text(s.label)),
+                PopupMenuItem(value: s, child: Text(statusLabel(s))),
             ],
           ),
         ],

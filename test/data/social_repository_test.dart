@@ -4,6 +4,7 @@ import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sabah_masasi/data/social_repository.dart';
 import 'package:sabah_masasi/models/app_user.dart';
+import 'package:sabah_masasi/models/book.dart';
 import 'package:sabah_masasi/models/session.dart';
 import 'package:sabah_masasi/models/social.dart';
 
@@ -122,41 +123,110 @@ void main() {
     },
   );
 
-  test('kitap kulübü: kitap seçilir, ilerleme ve notlar paylaşılır', () async {
+  const madonna = BookSearchResult(
+    title: 'Kürk Mantolu Madonna',
+    authors: ['Sabahattin Ali'],
+    pageCount: 160,
+  );
+
+  test('grubun rafı: kitaplar birikir, sayfa ve not kitaba özeldir', () async {
     final g = await elif.createGroup('Kitap');
     await can.joinGroup(g.code);
-    await elif.setBook(
+    final first = await elif.addBook(g.id, madonna, BookStatus.reading);
+    final next = await can.addBook(
       g.id,
-      const ClubBook(
-        title: 'Kürk Mantolu Madonna',
-        author: 'Sabahattin Ali',
-        pageCount: 160,
-      ),
+      const BookSearchResult(title: 'İnce Memed', authors: []),
+      BookStatus.toRead,
     );
-    await elif.updateProgress(g.id, 40);
-    await can.updateProgress(g.id, 85);
-    await can.addNote(g.id, text: 'Raif Efendi çok etkileyici.', page: 80);
-    await elif.addNote(g.id, text: '   ', page: 10); // boş not yazılmaz
+    await elif.updateProgress(g.id, first.id, 40);
+    await can.updateProgress(g.id, first.id, 85);
+    await can.updateProgress(g.id, next.id, 5);
+    await can.addNote(g.id, first.id, text: 'Çok etkileyici.', page: 80);
+    await elif.addNote(g.id, first.id, text: '   ', page: 1); // boş not yok
 
-    final group = await can.watchGroup(g.id).first;
-    expect(group!.book!.title, 'Kürk Mantolu Madonna');
-    expect(group.book!.pageCount, 160);
-    final progress = await elif.watchProgress(g.id).first;
-    expect(progress.map((p) => '${p.name}:${p.page}'), ['Can:85', 'Elif:40']);
-    final notes = await elif.watchNotes(g.id).first;
-    expect(notes.single.name, 'Can');
-    expect(notes.single.page, 80);
+    // Grup listesinde okunan kitap görünür, sıradaki değil.
+    expect((await can.watchGroup(g.id).first)!.book!.title, madonna.title);
+    final progress = {
+      for (final p in await elif.watchProgress(g.id).first) p.name: p.pages,
+    };
+    expect(progress, {
+      'Elif': {first.id: 40},
+      'Can': {first.id: 85, next.id: 5},
+    });
+    expect((await elif.watchNotes(g.id, first.id).first).single.page, 80);
+    expect(await elif.watchNotes(g.id, next.id).first, isEmpty);
 
-    // Yeni kitap seçilince ilerleme sıfırlanır.
-    await can.setBook(
-      g.id,
-      const ClubBook(title: 'Saatleri Ayarlama Enstitüsü'),
-    );
-    expect(await elif.watchProgress(g.id).first, isEmpty);
-    expect(
-      () => can.setBook(g.id, const ClubBook(title: ' ')),
-      throwsA(isA<SocialException>()),
-    );
+    // Biten kitap rafta kalır; sayfalar ve notlar da silinmez.
+    await can.setBookStatus(g.id, first.id, BookStatus.finished);
+    await can.setBookStatus(g.id, next.id, BookStatus.reading);
+    final books = {
+      for (final b in await elif.watchBooks(g.id).first) b.title: b,
+    };
+    expect(books, hasLength(2));
+    expect(books[madonna.title]!.status, BookStatus.finished);
+    expect(books[madonna.title]!.finishedAt, isNotNull);
+    expect((await can.watchGroup(g.id).first)!.book!.title, 'İnce Memed');
+    expect(await elif.watchNotes(g.id, first.id).first, hasLength(1));
+
+    // Aynı kitap ikinci kez konmaz, adsız kitap olmaz.
+    for (final title in ['kürk mantolu madonna', ' ']) {
+      await expectLater(
+        elif.addBook(
+          g.id,
+          BookSearchResult(title: title, authors: const []),
+          BookStatus.toRead,
+        ),
+        throwsA(isA<SocialException>()),
+      );
+    }
+
+    await elif.removeBook(g.id, next.id);
+    expect(await elif.watchBooks(g.id).first, hasLength(1));
+    expect((await can.watchGroup(g.id).first)!.book, isNull);
+  });
+
+  test('eski sürümün tek kitabı, sayfası ve notu rafa taşınır', () async {
+    final g = await elif.createGroup('Eski');
+    final ref = db.collection('groups').doc(g.id);
+    await ref.update({
+      'book': {'title': 'Eski kitap', 'author': 'Yazar', 'pageCount': 200},
+    });
+    await ref.collection('progress').doc('u1').set({
+      'name': 'Elif',
+      'page': 70,
+    });
+    await ref.collection('notes').add({
+      'uid': 'u1',
+      'name': 'Elif',
+      'text': 'Eski not',
+      'page': 60,
+      'createdAt': '2026-12-01T08:00:00',
+    });
+    Future<List<Book>> shelf() async => (await elif.watchGroup(g.id).first)!
+        .shelfWith(await elif.watchBooks(g.id).first);
+
+    // Hiçbir şey yazılmadan rafta görünür.
+    final old = (await shelf()).single;
+    expect(old.title, 'Eski kitap');
+    expect(old.authors, ['Yazar']);
+    expect(old.status, BookStatus.reading);
+    expect((await elif.watchProgress(g.id).first).single.pages, {old.id: 70});
+    expect((await elif.watchNotes(g.id, old.id).first).single.text, 'Eski not');
+
+    // Yeni kitap eklenince ve sayfa ilerleyince de yerinde kalır.
+    await elif.addBook(g.id, madonna, BookStatus.reading);
+    await elif.updateProgress(g.id, old.id, 90);
+    await elif.addNote(g.id, old.id, text: 'Yeni not', page: 90);
+    expect((await shelf()).map((b) => b.title).toSet(), {
+      'Eski kitap',
+      madonna.title,
+    });
+    expect((await elif.watchProgress(g.id).first).single.pages[old.id], 90);
+    expect(await elif.watchNotes(g.id, old.id).first, hasLength(2));
+
+    // Kaldırılınca geri gelmez.
+    await elif.removeBook(g.id, old.id);
+    expect((await shelf()).single.title, madonna.title);
   });
 
   test('ortak bulmaca: ilk bulan kalır, yeni tur boş başlar', () async {
@@ -239,13 +309,13 @@ void main() {
         minutes: 15,
       ),
     );
-    await can.updateProgress(g.id, 20);
-    await can.addNote(g.id, text: 'Not', page: 5);
+    await can.updateProgress(g.id, 'k1', 20);
+    await can.addNote(g.id, 'k1', text: 'Not', page: 5);
     await can.sendMessage(g.id, 'Hoşça kalın');
     await can.leaveGroup(g.id);
     expect(await elif.watchScores(g.id, 'd').first, isEmpty);
     expect(await elif.watchProgress(g.id).first, isEmpty);
-    expect(await elif.watchNotes(g.id).first, hasLength(1));
+    expect(await elif.watchNotes(g.id, 'k1').first, hasLength(1));
     expect(await elif.watchMessages(g.id).first, hasLength(1));
   });
 
@@ -253,20 +323,20 @@ void main() {
     final a = await elif.createGroup('A');
     await can.joinGroup(a.code);
     await can.createGroup('Yalnız');
-    await can.addNote(a.id, text: 'Not', page: 5);
+    await can.addNote(a.id, 'k1', text: 'Not', page: 5);
     await can.sendMessage(a.id, 'Selam');
     await elif.sendMessage(a.id, 'Merhaba');
     await can.leaveAllGroups();
     expect(await can.watchGroups().first, isEmpty);
-    expect(await elif.watchNotes(a.id).first, isEmpty);
+    expect(await elif.watchNotes(a.id, 'k1').first, isEmpty);
     expect((await elif.watchMessages(a.id).first).single.name, 'Elif');
     expect((await elif.watchGroup(a.id).first)!.members.keys, ['u1']);
   });
 
   test('son üye çıkınca alt koleksiyonlar da silinir', () async {
     final g = await elif.createGroup('Tek');
-    await elif.updateProgress(g.id, 3);
-    await elif.addNote(g.id, text: 'x', page: 1);
+    await elif.updateProgress(g.id, 'k1', 3);
+    await elif.addNote(g.id, 'k1', text: 'x', page: 1);
     await elif.shareScore(
       const DailyScore(
         uid: 'u1',

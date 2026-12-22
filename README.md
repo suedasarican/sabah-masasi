@@ -64,7 +64,7 @@ Kullanıcı ne kadar vakti olduğunu seçer: **15 dk (Espresso)**, **30 dk (Filt
 ### Gruplar (Firebase)
 - **Grup kur / koda katıl:** Her grubun 6 karakterlik davet kodu vardır (karışan 0/O, 1/I karakterleri kullanılmaz).
 - **Bugünün masası:** Herkes kendi avatarını (hayvan, renk, süs) seçer; seansını bitiren masaya oturur, diğerlerinin sandalyesi boş bekler. Seans bitince sonuç gruplara kendiliğinden gönderilir. Skor tablosu çözülen bulmaca sayısı ve Sudoku süresine göre sıralanır; henüz oturmayanlar ayrıca listelenir.
-- **Kitap kulübü:** Ortak kitap, üyelerin ilerleme çubukları ve notlar. Notlar yazıldığı sayfaya göre **spoiler korumalıdır**: o sayfaya gelmeyen üye notu gizli görür, isterse açar.
+- **Ortak kitaplık:** Grubun okuduğu, sıradaki ve biten kitapları aynı ahşap kitaplığın etiketli raflarında durur; her üye kitap ekleyebilir, durumunu değiştirebilir. Her kitabın kendi sayfasında üyelerin ilerleme çubukları ve notlar vardır. Notlar yazıldığı sayfaya göre **spoiler korumalıdır**: o sayfaya gelmeyen üye notu gizli görür, isterse açar.
 - **Ortak bulmaca:** Grubun birlikte çözdüğü büyük bir çengel. Sıra ve süre yoktur; isteyen istediği zaman girer, bulduğu kelime avatarının rengine boyanır. Herkesin her bulmacada 3 ipucu hakkı vardır. Bitince yeni tur açılır.
 - **Sohbet:** Üyeler anlık yazışır; herkes yalnızca kendi mesajını silebilir. Uygulama ekranı bıraktırmak için tasarlandığından bildirim ve "görüldü" bilgisi yoktur.
 - Firebase ayarlanmamışsa uygulama tamamen **çevrimdışı** çalışır, Gruplar sekmesi bunu açıklar.
@@ -205,9 +205,9 @@ flutter analyze
 flutter test
 ```
 
-132 Dart testi: bulmaca motorları (Sudoku, kelime avı, çengel, masa düzeni; yüzlerce tohumla tek çözüm/geçerlilik), tahtaların dokunma davranışı, seri/istatistik, yerel ve Firebase kimlik doğrulama (`firebase_auth_mocks`), gruplar/skor/kitap kulübü deposu (`fake_cloud_firestore`), hatırlatıcı, PDF menüsü, kitap arama ve **uçtan uca arayüz testleri** (kayıt → seans → sonuç; kâğıt modu; koda katılma → skor tablosu → kitap kulübü → spoiler koruması → gruptan ayrılma; ayrılınca ve hesap silinince grup verisinin temizlenmesi).
+133 Dart testi: bulmaca motorları (Sudoku, kelime avı, çengel, masa düzeni; yüzlerce tohumla tek çözüm/geçerlilik), tahtaların dokunma davranışı, seri/istatistik, yerel ve Firebase kimlik doğrulama (`firebase_auth_mocks`), gruplar/skor/kitap kulübü deposu (`fake_cloud_firestore`), hatırlatıcı, PDF menüsü, kitap arama ve **uçtan uca arayüz testleri** (kayıt → seans → sonuç; kâğıt modu; koda katılma → skor tablosu → kitap kulübü → spoiler koruması → gruptan ayrılma; ayrılınca ve hesap silinince grup verisinin temizlenmesi).
 
-Firestore **güvenlik kuralları** ayrıca gerçek Firestore emülatöründe 37 senaryoyla sınanır (başkası adına skor yazamama, üye olmayanın grubu görememesi, davet kodlarının listelenememesi vb.):
+Firestore **güvenlik kuralları** ayrıca gerçek Firestore emülatöründe 71 senaryoyla sınanır (başkası adına skor yazamama, üye olmayanın grubu görememesi, davet kodlarının listelenememesi vb.):
 
 ```bash
 cd firestore_test && npm install && npm test

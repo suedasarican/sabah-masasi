@@ -10,6 +10,7 @@ import 'package:sabah_masasi/data/local_store.dart';
 import 'package:sabah_masasi/data/social_repository.dart';
 import 'package:sabah_masasi/games/crossword/group_crossword.dart';
 import 'package:sabah_masasi/models/app_user.dart';
+import 'package:sabah_masasi/models/book.dart';
 import 'package:sabah_masasi/models/session.dart';
 import 'package:sabah_masasi/models/social.dart';
 import 'package:sabah_masasi/screens/home/today_screen.dart';
@@ -174,19 +175,41 @@ void main() {
     expect(find.text('2 / 2 masada'), findsOneWidget);
     expect(find.textContaining('Henüz masaya oturmayanlar'), findsNothing);
 
-    // Kitap kulübü.
+    // Grubun rafı: boşken üç bölüm de görünür.
     await tester.tap(find.text('Kitap'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const Key('club-pick-book')));
+    expect(find.text('Grubun rafı henüz boş'), findsOneWidget);
+    expect(find.text('Okunuyor (0)'), findsOneWidget);
+    await tester.tap(find.byKey(const Key('club-add-book')));
     await tester.pumpAndSettle();
-    await tester.enterText(
-      find.byKey(const Key('club-book-title')),
-      'Kürk Mantolu Madonna',
+    await tester.tap(find.text('Elle ekle'));
+    await tester.pumpAndSettle();
+    final bookFields = find.byType(TextFormField);
+    await tester.enterText(bookFields.at(0), 'Kürk Mantolu Madonna');
+    await tester.enterText(bookFields.at(2), '160');
+    await tester.tap(find.text('Ekle'));
+    await tester.pumpAndSettle();
+    expect(find.text('Okunuyor (1)'), findsOneWidget);
+
+    // Can'ın koyduğu kitap canlı olarak "Sıradaki" rafına gelir.
+    await can.addBook(
+      group.id,
+      const BookSearchResult(title: 'İnce Memed', authors: ['Yaşar Kemal']),
+      BookStatus.toRead,
     );
-    await tester.enterText(find.byKey(const Key('club-book-pages')), '160');
-    await tester.tap(find.byKey(const Key('club-book-save')));
     await tester.pumpAndSettle();
-    expect(find.text('Kürk Mantolu Madonna'), findsOneWidget);
+    expect(find.text('Sıradaki (1)'), findsOneWidget);
+    expect(find.text('Bitti (0)'), findsOneWidget);
+
+    // Kitap raftan çekilir, sayfası açılır.
+    final bookId = (await can.watchBooks(group.id).first)
+        .firstWhere((b) => b.pageCount == 160)
+        .id;
+    await tester.tap(find.byKey(ValueKey('spine-$bookId')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open-book')));
+    await tester.pumpAndSettle();
+    expect(find.text('Henüz kimse sayfasını paylaşmadı.'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('club-my-page')));
     await tester.pumpAndSettle();
@@ -206,7 +229,7 @@ void main() {
     expect(find.text('40 / 160'), findsOneWidget);
 
     // Can'ın ileri sayfadaki notu gizli, dokununca görünür.
-    await can.addNote(group.id, text: 'Sonu çok üzücü.', page: 150);
+    await can.addNote(group.id, bookId, text: 'Sonu çok üzücü.', page: 150);
     await tester.pumpAndSettle();
     expect(find.text('Sonu çok üzücü.'), findsNothing);
     await tester.tap(find.textContaining('Henüz o sayfaya gelmedin'));
@@ -221,6 +244,34 @@ void main() {
     await tester.tap(find.byKey(const Key('club-note-send')));
     await tester.pumpAndSettle();
     expect(find.text('Raif Efendi!'), findsOneWidget);
+
+    // Bitince "Bitti" rafına geçer, rafta kalır.
+    final done = find.descendant(
+      of: find.byKey(const Key('club-status')),
+      matching: find.text('Bitti'),
+    );
+    await tester.ensureVisible(done);
+    await tester.tap(done);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    expect(find.text('Okunuyor (0)'), findsOneWidget);
+    expect(find.text('Bitti (1)'), findsOneWidget);
+
+    // Sıradaki kitap raftan kaldırılır.
+    final nextId = (await can.watchBooks(group.id).first)
+        .firstWhere((b) => b.title == 'İnce Memed')
+        .id;
+    await tester.ensureVisible(find.byKey(ValueKey('spine-$nextId')));
+    await tester.tap(find.byKey(ValueKey('spine-$nextId')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('open-book')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('club-remove')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('club-remove-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.text('Sıradaki (0)'), findsOneWidget);
 
     // Gruptan ayrıl.
     await tester.tap(find.byKey(const Key('group-menu')));

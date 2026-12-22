@@ -5,17 +5,32 @@ library;
 import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 
 import '../core/date_utils.dart';
+import 'book.dart';
 import 'session.dart';
 
-/// Gruptaki ortak kitap.
+/// Grup belgesinde duran ortak kitap özeti: grup listesinde görünür.
+///
+/// Eski sürümde grubun tek kitabı buydu ve [id] yoktu; öyle bir kitap
+/// [Group.shelfWith] ile rafa katılır.
 class ClubBook {
-  const ClubBook({required this.title, this.author = '', this.pageCount = 0});
+  const ClubBook({
+    this.id,
+    required this.title,
+    this.author = '',
+    this.pageCount = 0,
+  });
 
+  /// Eski sürümden kalan kitabın raftaki kimliği.
+  static const legacyId = 'ilk';
+
+  /// Raftaki kitabın kimliği.
+  final String? id;
   final String title;
   final String author;
   final int pageCount;
 
   Map<String, dynamic> toMap() => {
+    if (id != null) 'id': id,
     'title': title,
     'author': author,
     'pageCount': pageCount,
@@ -24,12 +39,38 @@ class ClubBook {
   static ClubBook? fromMap(Object? raw) {
     if (raw is! Map) return null;
     return ClubBook(
+      id: raw['id'] as String?,
       title: raw['title'] as String? ?? '',
       author: raw['author'] as String? ?? '',
       pageCount: (raw['pageCount'] as num?)?.toInt() ?? 0,
     );
   }
 }
+
+/// Raftaki ortak kitabın Firestore belgesi. Kalınan sayfa kişiye özel
+/// olduğu için burada durmaz ([ClubProgress]).
+Map<String, dynamic> clubBookToMap(Book book) => {
+  'title': book.title,
+  'authors': book.authors,
+  'pageCount': book.pageCount,
+  'thumbnailUrl': book.thumbnailUrl,
+  'isbn': book.isbn,
+  'status': book.status.name,
+  'addedAt': book.addedAt.toIso8601String(),
+  'finishedAt': book.finishedAt?.toIso8601String(),
+};
+
+Book clubBookFromMap(String id, Map<String, dynamic> m) => Book(
+  id: id,
+  title: m['title'] as String? ?? '',
+  authors: (m['authors'] as List? ?? const []).whereType<String>().toList(),
+  pageCount: (m['pageCount'] as num?)?.toInt() ?? 0,
+  thumbnailUrl: m['thumbnailUrl'] as String?,
+  isbn: m['isbn'] as String?,
+  status: BookStatus.values.asNameMap()[m['status']] ?? BookStatus.reading,
+  addedAt: DateTime.tryParse(m['addedAt'] as String? ?? '') ?? DateTime(2000),
+  finishedAt: DateTime.tryParse(m['finishedAt'] as String? ?? ''),
+);
 
 class Group {
   const Group({
@@ -58,7 +99,30 @@ class Group {
 
   /// Ortak bulmacanın kaçıncı turu oynanıyor.
   final int gameRound;
+
+  /// Şu an okunan ortak kitap.
   final ClubBook? book;
+
+  /// Grubun rafı: kayıtlı kitaplar ve varsa eski sürümün tek kitabı.
+  List<Book> shelfWith(List<Book> stored) {
+    final old = book;
+    if (old == null ||
+        old.id != null ||
+        stored.any((b) => b.id == ClubBook.legacyId)) {
+      return stored;
+    }
+    return [
+      Book(
+        id: ClubBook.legacyId,
+        title: old.title,
+        authors: [if (old.author.isNotEmpty) old.author],
+        pageCount: old.pageCount,
+        status: BookStatus.reading,
+        addedAt: DateTime(2000),
+      ),
+      ...stored,
+    ];
+  }
 
   factory Group.fromMap(String id, Map<String, dynamic> m) => Group(
     id: id,
@@ -171,23 +235,30 @@ class DailyScore {
   }
 }
 
-/// Kitap kulübünde bir üyenin kaldığı sayfa.
+/// Kitap kulübünde bir üyenin her kitapta kaldığı sayfa.
 class ClubProgress {
   const ClubProgress({
     required this.uid,
     required this.name,
-    required this.page,
+    required this.pages,
   });
 
   final String uid;
   final String name;
-  final int page;
+
+  /// Kitap kimliği → sayfa. Sayfasını paylaşmadığı kitap yer almaz.
+  final Map<String, int> pages;
 
   factory ClubProgress.fromMap(String uid, Map<String, dynamic> m) =>
       ClubProgress(
         uid: uid,
         name: m['name'] as String? ?? '',
-        page: (m['page'] as num?)?.toInt() ?? 0,
+        pages: {
+          // Eski sürümde tek kitap, tek sayfa vardı.
+          if (m['page'] is num) ClubBook.legacyId: (m['page'] as num).toInt(),
+          for (final e in (m['pages'] as Map? ?? const {}).entries)
+            if (e.value is num) e.key as String: (e.value as num).toInt(),
+        },
       );
 }
 
