@@ -1,0 +1,66 @@
+// Firestore güvenlik kurallarının testleri. Emülatörde çalışır:
+//   cd firestore_test && npm install && npm test
+// (Java 21 ve Node 20+ gerekir.)
+import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
+import { readFileSync } from 'node:fs';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, collection, query, where, getDocs, addDoc, arrayUnion, arrayRemove, deleteField } from 'firebase/firestore';
+
+const env = await initializeTestEnvironment({
+  projectId: 'sabah-masasi-test',
+  firestore: { rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8') },
+});
+let passed = 0, failed = 0;
+async function check(name, fn) {
+  try { await fn(); passed++; console.log('ok  ', name); }
+  catch (e) { failed++; console.log('FAIL', name, '-', e.message.split('\n')[0]); }
+}
+const elif = env.authenticatedContext('elif').firestore();
+const can = env.authenticatedContext('can').firestore();
+const mert = env.authenticatedContext('mert').firestore();
+const anon = env.unauthenticatedContext().firestore();
+
+const group = (owner, code) => ({ name: 'Sabahçılar', code, ownerId: owner, memberIds: [owner], members: { [owner]: owner }, book: null, createdAt: 'x' });
+async function create(db, owner, gid, code) {
+  const b = writeBatch(db);
+  b.set(doc(db, 'groups', gid), group(owner, code));
+  b.set(doc(db, 'invites', code), { groupId: gid });
+  await b.commit();
+}
+
+await check('kendi profilini yazar/okur', async () => { await assertSucceeds(setDoc(doc(elif, 'users/elif'), { name: 'Elif' })); await assertSucceeds(getDoc(doc(elif, 'users/elif'))); });
+await check('başkasının profili okunamaz', () => assertFails(getDoc(doc(can, 'users/elif'))));
+await check('girişsiz okuma yok', () => assertFails(getDoc(doc(anon, 'invites/AAAAAA'))));
+await check('grup + davet kodu birlikte kurulur', () => assertSucceeds(create(elif, 'elif', 'g1', 'ABC234')));
+await check('başkası adına grup kurulamaz', () => assertFails(setDoc(doc(can, 'groups/g2'), group('elif', 'XYZ234'))));
+await check('başka gruba davet kodu yazılamaz', () => assertFails(setDoc(doc(can, 'invites/HACK22'), { groupId: 'g1' })));
+await check('üye olmayan grubu okuyamaz', () => assertFails(getDoc(doc(can, 'groups/g1'))));
+await check('davet kodu okunabilir', () => assertSucceeds(getDoc(doc(can, 'invites/ABC234'))));
+await check('davet kodları listelenemez', () => assertFails(getDocs(collection(can, 'invites'))));
+await check('üye olmayan grup adını değiştiremez', () => assertFails(updateDoc(doc(can, 'groups/g1'), { name: 'Benim', memberIds: arrayUnion('can') })));
+await check('üye olmayan başkasını ekleyemez', () => assertFails(updateDoc(doc(can, 'groups/g1'), { memberIds: arrayUnion('mert'), 'members.mert': 'Mert' })));
+await check('koda katılma: yalnızca kendini ekler', () => assertSucceeds(updateDoc(doc(can, 'groups/g1'), { memberIds: arrayUnion('can'), 'members.can': 'Can' })));
+await check('katıldıktan sonra okur', () => assertSucceeds(getDoc(doc(can, 'groups/g1'))));
+await check('üyelik sorgusu çalışır', async () => { const q = await assertSucceeds(getDocs(query(collection(can, 'groups'), where('memberIds', 'array-contains', 'can')))); if (q.size !== 1) throw new Error('size ' + q.size); });
+await check('herkesin grupları listelenemez', () => assertFails(getDocs(collection(can, 'groups'))));
+await check('davet kodu değiştirilemez', () => assertFails(updateDoc(doc(elif, 'groups/g1'), { code: 'NEW234' })));
+await check('üye kitabı seçer', () => assertSucceeds(updateDoc(doc(can, 'groups/g1'), { book: { title: 'Kitap', author: '', pageCount: 100 } })));
+await check('kendi skorunu yazar', () => assertSucceeds(setDoc(doc(can, 'groups/g1/scores/2026-12-22_can'), { uid: 'can', name: 'Can', day: '2026-12-22', puzzles: 2, sudokuSeconds: 300, minutes: 30, onPaper: false })));
+await check('başkası adına skor yazamaz', () => assertFails(setDoc(doc(can, 'groups/g1/scores/2026-12-22_elif'), { uid: 'elif', name: 'Elif', day: '2026-12-22', puzzles: 3, sudokuSeconds: 1, minutes: 30, onPaper: false })));
+await check('uydurma skor (99 bulmaca) reddedilir', () => assertFails(setDoc(doc(can, 'groups/g1/scores/2026-12-22_can'), { uid: 'can', name: 'Can', day: '2026-12-22', puzzles: 99, sudokuSeconds: 1, minutes: 30, onPaper: false })));
+await check('üye olmayan skorları okuyamaz', () => assertFails(getDocs(collection(mert, 'groups/g1/scores'))));
+await check('üye skorları okur', () => assertSucceeds(getDocs(query(collection(elif, 'groups/g1/scores'), where('day', '==', '2026-12-22')))));
+await check('kendi sayfasını yazar', () => assertSucceeds(setDoc(doc(can, 'groups/g1/progress/can'), { name: 'Can', page: 40 })));
+await check('başkasının sayfasını yazamaz', () => assertFails(setDoc(doc(can, 'groups/g1/progress/elif'), { name: 'Elif', page: 1 })));
+await check('yeni kitapta ilerleme silinebilir', () => assertSucceeds(deleteDoc(doc(elif, 'groups/g1/progress/can'))));
+await check('not yazar', () => assertSucceeds(addDoc(collection(can, 'groups/g1/notes'), { uid: 'can', name: 'Can', text: 'Güzel', page: 10, createdAt: 'x' })));
+await check('başkası adına not yazamaz', () => assertFails(addDoc(collection(can, 'groups/g1/notes'), { uid: 'elif', name: 'Elif', text: 'x', page: 1, createdAt: 'x' })));
+await check('üye olmayan not yazamaz', () => assertFails(addDoc(collection(mert, 'groups/g1/notes'), { uid: 'mert', name: 'Mert', text: 'x', page: 1, createdAt: 'x' })));
+await check('grup birden çok üyeyken silinemez', () => assertFails(deleteDoc(doc(elif, 'groups/g1'))));
+await check('kurucu ayrılır, sahiplik devredilir', () => assertSucceeds(updateDoc(doc(elif, 'groups/g1'), { memberIds: arrayRemove('elif'), 'members.elif': deleteField(), ownerId: 'can' })));
+await check('ayrılan artık okuyamaz', () => assertFails(getDoc(doc(elif, 'groups/g1'))));
+await check('eski sahibi davet kodunu silemez', () => assertFails(deleteDoc(doc(elif, 'invites/ABC234'))));
+await check('son üye: davet kodu ve grup silinir', async () => { await assertSucceeds(deleteDoc(doc(can, 'invites/ABC234'))); await assertSucceeds(deleteDoc(doc(can, 'groups/g1'))); });
+
+await env.cleanup();
+console.log(`\n${passed} geçti, ${failed} kaldı`);
+process.exit(failed ? 1 : 0);

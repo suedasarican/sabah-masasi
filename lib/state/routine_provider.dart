@@ -10,8 +10,14 @@ import '../models/session.dart';
 /// Günlük rutin durumu: bugünün planı (günün sorusu + 3 iş) ve
 /// tamamlanan seansların geçmişi.
 class RoutineProvider extends ChangeNotifier {
-  RoutineProvider(this._repository, {DateTime Function()? clock})
-    : _clock = clock ?? DateTime.now;
+  RoutineProvider(
+    this._repository, {
+    DateTime Function()? clock,
+    this.onRecorded,
+  }) : _clock = clock ?? DateTime.now;
+
+  /// Seans kaydedildikten sonra çağrılır (ör. gruplara skor gönderimi).
+  final Future<void> Function(SessionRecord record)? onRecorded;
 
   final UserDataRepository _repository;
   final DateTime Function() _clock;
@@ -86,5 +92,6 @@ class RoutineProvider extends ChangeNotifier {
     _sessions = [..._sessions, record];
     notifyListeners();
     await _repository.saveSessions(_sessions);
+    await onRecorded?.call(record);
   }
 }

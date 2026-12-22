@@ -1,0 +1,164 @@
+/// Sosyal alanın modelleri: arkadaş grupları, günün skor tablosu ve kitap
+/// kulübü. Firestore belgelerine ve belgelerden dönüştürülürler.
+library;
+
+/// Gruptaki ortak kitap.
+class ClubBook {
+  const ClubBook({required this.title, this.author = '', this.pageCount = 0});
+
+  final String title;
+  final String author;
+  final int pageCount;
+
+  Map<String, dynamic> toMap() => {
+    'title': title,
+    'author': author,
+    'pageCount': pageCount,
+  };
+
+  static ClubBook? fromMap(Object? raw) {
+    if (raw is! Map) return null;
+    return ClubBook(
+      title: raw['title'] as String? ?? '',
+      author: raw['author'] as String? ?? '',
+      pageCount: (raw['pageCount'] as num?)?.toInt() ?? 0,
+    );
+  }
+}
+
+class Group {
+  const Group({
+    required this.id,
+    required this.name,
+    required this.code,
+    required this.ownerId,
+    required this.members,
+    this.book,
+  });
+
+  final String id;
+  final String name;
+
+  /// Arkadaşların katılmak için yazdığı 6 haneli davet kodu.
+  final String code;
+  final String ownerId;
+
+  /// uid → görünen ad.
+  final Map<String, String> members;
+  final ClubBook? book;
+
+  factory Group.fromMap(String id, Map<String, dynamic> m) => Group(
+    id: id,
+    name: m['name'] as String? ?? '',
+    code: m['code'] as String? ?? '',
+    ownerId: m['ownerId'] as String? ?? '',
+    members: Map<String, String>.from(m['members'] as Map? ?? const {}),
+    book: ClubBook.fromMap(m['book']),
+  );
+}
+
+/// Bir üyenin o günkü sabah sonucu.
+class DailyScore {
+  const DailyScore({
+    required this.uid,
+    required this.name,
+    required this.day,
+    required this.puzzles,
+    required this.sudokuSeconds,
+    required this.minutes,
+    this.onPaper = false,
+  });
+
+  final String uid;
+  final String name;
+
+  /// yyyy-MM-dd
+  final String day;
+
+  /// Çözülen bulmaca sayısı (Sudoku, çengel, masa düzeni).
+  final int puzzles;
+
+  /// Sudoku çözüldüyse süresi, çözülmediyse 0.
+  final int sudokuSeconds;
+  final int minutes;
+  final bool onPaper;
+
+  Map<String, dynamic> toMap() => {
+    'uid': uid,
+    'name': name,
+    'day': day,
+    'puzzles': puzzles,
+    'sudokuSeconds': sudokuSeconds,
+    'minutes': minutes,
+    'onPaper': onPaper,
+  };
+
+  factory DailyScore.fromMap(Map<String, dynamic> m) => DailyScore(
+    uid: m['uid'] as String? ?? '',
+    name: m['name'] as String? ?? '',
+    day: m['day'] as String? ?? '',
+    puzzles: (m['puzzles'] as num?)?.toInt() ?? 0,
+    sudokuSeconds: (m['sudokuSeconds'] as num?)?.toInt() ?? 0,
+    minutes: (m['minutes'] as num?)?.toInt() ?? 0,
+    onPaper: m['onPaper'] as bool? ?? false,
+  );
+
+  /// Sıralama: çok bulmaca önce; eşitse hızlı Sudoku önce (çözülmemiş sona).
+  static int compare(DailyScore a, DailyScore b) {
+    final byPuzzles = b.puzzles.compareTo(a.puzzles);
+    if (byPuzzles != 0) return byPuzzles;
+    int t(DailyScore s) => s.sudokuSeconds == 0 ? 1 << 30 : s.sudokuSeconds;
+    final byTime = t(a).compareTo(t(b));
+    return byTime != 0 ? byTime : a.name.compareTo(b.name);
+  }
+}
+
+/// Kitap kulübünde bir üyenin kaldığı sayfa.
+class ClubProgress {
+  const ClubProgress({
+    required this.uid,
+    required this.name,
+    required this.page,
+  });
+
+  final String uid;
+  final String name;
+  final int page;
+
+  factory ClubProgress.fromMap(String uid, Map<String, dynamic> m) =>
+      ClubProgress(
+        uid: uid,
+        name: m['name'] as String? ?? '',
+        page: (m['page'] as num?)?.toInt() ?? 0,
+      );
+}
+
+/// Kitap kulübü notu. [page] spoiler uyarısı için: o sayfaya gelmemiş
+/// üyelere not gizli gösterilir.
+class ClubNote {
+  const ClubNote({
+    required this.id,
+    required this.uid,
+    required this.name,
+    required this.text,
+    required this.page,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String uid;
+  final String name;
+  final String text;
+  final int page;
+  final DateTime createdAt;
+
+  factory ClubNote.fromMap(String id, Map<String, dynamic> m) => ClubNote(
+    id: id,
+    uid: m['uid'] as String? ?? '',
+    name: m['name'] as String? ?? '',
+    text: m['text'] as String? ?? '',
+    page: (m['page'] as num?)?.toInt() ?? 0,
+    createdAt:
+        DateTime.tryParse(m['createdAt'] as String? ?? '') ?? DateTime(2000),
+  );
+}

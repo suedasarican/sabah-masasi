@@ -1,11 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import 'core/date_utils.dart';
 import 'core/theme.dart';
 import 'data/auth_repository.dart';
 import 'data/book_search_service.dart';
 import 'data/local_store.dart';
+import 'data/social_repository.dart';
 import 'data/user_data_repository.dart';
+import 'models/app_user.dart';
+import 'models/session.dart';
+import 'models/social.dart';
 import 'screens/auth/login_screen.dart';
 import 'services/reminder_scheduler.dart';
 import 'screens/home/home_shell.dart';
@@ -21,6 +26,8 @@ class SabahMasasiApp extends StatelessWidget {
     required this.store,
     this.bookSearchService,
     this.reminderScheduler,
+    this.authRepository,
+    this.socialRepositoryFor,
   });
 
   final LocalStore store;
@@ -29,11 +36,21 @@ class SabahMasasiApp extends StatelessWidget {
   /// Verilmezse web'de bildirimsiz, mobilde gerçek zamanlayıcı kullanılır.
   final ReminderScheduler? reminderScheduler;
 
+  /// Verilmezse cihazda çalışan [LocalAuthRepository] kullanılır.
+  final AuthRepository? authRepository;
+
+  /// Firebase ayarlıysa giriş yapan kullanıcı için sosyal depo. Null ise
+  /// Gruplar sekmesi çevrimdışı uyarısı gösterir.
+  final SocialRepository Function(AppUser user)? socialRepositoryFor;
+
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
         Provider<LocalStore>.value(value: store),
+        Provider<SocialRepository Function(AppUser)?>.value(
+          value: socialRepositoryFor,
+        ),
         Provider<BookSearchService>(
           create: (_) => bookSearchService ?? BookSearchService(),
         ),
@@ -44,7 +61,9 @@ class SabahMasasiApp extends StatelessWidget {
           ),
         ),
         ChangeNotifierProvider<AuthProvider>(
-          create: (_) => AuthProvider(LocalAuthRepository(store))..restore(),
+          create: (_) =>
+              AuthProvider(authRepository ?? LocalAuthRepository(store))
+                ..restore(),
         ),
       ],
       child: MaterialApp(
@@ -92,15 +111,51 @@ class _UserScope extends StatelessWidget {
     );
     if (user == null) return child;
     final repo = LocalUserDataRepository(context.read<LocalStore>(), user);
+    final appUser = context.read<AuthProvider>().user!;
+    final social = context.read<SocialRepository Function(AppUser)?>()?.call(
+      appUser,
+    );
     return MultiProvider(
       key: ValueKey(user),
       providers: [
-        ChangeNotifierProvider(create: (_) => RoutineProvider(repo)..load()),
+        Provider<SocialRepository?>.value(value: social),
+        ChangeNotifierProvider(
+          create: (_) => RoutineProvider(
+            repo,
+            onRecorded: social == null
+                ? null
+                : (record) => _share(social, appUser, record),
+          )..load(),
+        ),
         ChangeNotifierProvider(create: (_) => LibraryProvider(repo)..load()),
         ChangeNotifierProvider(create: (_) => JournalProvider(repo)..load()),
       ],
       child: child,
     );
+  }
+}
+
+/// Biten seansı kullanıcının gruplarına skor olarak gönderir. Bağlantı yoksa
+/// sessizce vazgeçilir; seans zaten cihazda kayıtlıdır.
+Future<void> _share(
+  SocialRepository social,
+  AppUser user,
+  SessionRecord record,
+) async {
+  try {
+    await social.shareScore(
+      DailyScore(
+        uid: user.id,
+        name: user.firstName,
+        day: dayKey(record.startedAt),
+        puzzles: record.puzzlesSolved,
+        sudokuSeconds: record.sudokuSolved ? record.sudokuSeconds : 0,
+        minutes: record.activeMinutes,
+        onPaper: record.onPaper,
+      ),
+    );
+  } catch (e) {
+    debugPrint('Skor paylaşılamadı: $e');
   }
 }
 

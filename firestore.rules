@@ -1,0 +1,99 @@
+rules_version = '2';
+
+// Sabah Masası — Firestore güvenlik kuralları.
+// Kişisel veriler (kitaplık, günlük, seanslar) cihazda kalır; buluta yalnızca
+// profil adı ve grup verisi yazılır. Her kural "en az yetki" ilkesine göre:
+// kullanıcı yalnızca üyesi olduğu grupları görür ve yalnızca kendi adına yazar.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function groupPath(gid) {
+      return /databases/$(database)/documents/groups/$(gid);
+    }
+
+    function isMemberOf(gid) {
+      return signedIn() && request.auth.uid in get(groupPath(gid)).data.memberIds;
+    }
+
+    // Profil: yalnızca sahibi.
+    match /users/{uid} {
+      allow read, write: if signedIn() && request.auth.uid == uid;
+    }
+
+    // Davet kodu → grup kimliği. Kodu bilen herkes okuyabilir (tahmin
+    // edilmesin diye listeleme kapalı); yalnızca grubun sahibi yazar/siler.
+    match /invites/{code} {
+      allow get: if signedIn();
+      allow create: if signedIn()
+        && getAfter(groupPath(request.resource.data.groupId)).data.ownerId == request.auth.uid
+        && getAfter(groupPath(request.resource.data.groupId)).data.code == code;
+      allow delete: if signedIn()
+        && get(groupPath(resource.data.groupId)).data.ownerId == request.auth.uid;
+    }
+
+    match /groups/{gid} {
+      allow read: if signedIn() && request.auth.uid in resource.data.memberIds;
+
+      // Kurucu yalnızca kendini üye olarak ekleyebilir.
+      allow create: if signedIn()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.memberIds == [request.auth.uid]
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 60;
+
+      // Üyeler grubu düzenleyebilir (kitap, ayrılma); davet kodu değişmez.
+      // Üye olmayan biri yalnızca KENDİNİ ekleyebilir (koda katılma).
+      allow update: if signedIn()
+        && request.resource.data.code == resource.data.code
+        && (
+          request.auth.uid in resource.data.memberIds
+          || (
+            request.resource.data.diff(resource.data).affectedKeys().hasOnly(['memberIds', 'members'])
+            && request.resource.data.memberIds.toSet()
+                 == resource.data.memberIds.toSet().union([request.auth.uid].toSet())
+          )
+        );
+
+      // Grup yalnızca son üye ayrılırken silinir.
+      allow delete: if signedIn()
+        && resource.data.memberIds == [request.auth.uid];
+
+      // Günün skorları: belge kimliği "gün_uid"; herkes yalnızca kendi skorunu yazar.
+      match /scores/{scoreId} {
+        allow read: if isMemberOf(gid);
+        allow write: if isMemberOf(gid)
+          && request.resource.data.uid == request.auth.uid
+          && scoreId == request.resource.data.day + '_' + request.auth.uid
+          && request.resource.data.puzzles is int
+          && request.resource.data.puzzles >= 0
+          && request.resource.data.puzzles <= 3;
+      }
+
+      // Kitap kulübü ilerlemesi: herkes kendi sayfasını yazar; yeni kitap
+      // seçilince üyeler ilerlemeleri sıfırlayabilir.
+      match /progress/{uid} {
+        allow read: if isMemberOf(gid);
+        allow write: if isMemberOf(gid) && request.auth.uid == uid
+          && request.resource.data.page is int
+          && request.resource.data.page >= 0;
+        allow delete: if isMemberOf(gid);
+      }
+
+      // Notlar: üyeler okur, herkes kendi adına yazar, yalnızca kendi notunu siler.
+      match /notes/{noteId} {
+        allow read: if isMemberOf(gid);
+        allow create: if isMemberOf(gid)
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() > 0
+          && request.resource.data.text.size() <= 1000;
+        allow delete: if isMemberOf(gid) && resource.data.uid == request.auth.uid;
+      }
+    }
+  }
+}

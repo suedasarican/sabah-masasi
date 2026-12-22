@@ -23,21 +23,28 @@ Kullanıcı ne kadar vakti olduğunu seçer: **15 dk (Espresso)**, **30 dk (Filt
 
 | Aşama | İçerik |
 |---|---|
-| ☕ **Isınma** | Günün Sudoku'su. Zorluk seans uzunluğuna göre değişir. Hatalı rakamlar kırmızı görünür, ipucu alınabilir. |
+| ☕ **Isınma** | Üç bulmacadan biri ya da hepsi: **Sudoku** (zorluk seans uzunluğuna göre), **çengel bulmaca** (Türkçe ekran klavyesiyle) ve özgün mantık bulmacası **Masa düzeni** (misafirleri ipuçlarına göre kahvaltı masasına oturt). Hepsinde tek çözüm garanti, ipucu alınabilir. |
 | 🎯 **Odaklanma** | Günün sorusu ve **günün 3 işi** (kısa bir niyet listesi). |
 | 🔥 **Zirve** | Temalı **kelime avı** ve **okuma bloğu**: kitaplıktaki kitap seçilir, kalınan sayfa girilir. |
 | 🌿 **Soğuma** | Ruh hâli seçimi ve **serbest yazım** (günlüğe kaydedilir, yalnızca kullanıcı görür). |
 
 - **Yumuşak zamanlayıcı:** Süre bitince kullanıcı bir sonraki aşamaya zorlanmaz, yalnızca "Süre doldu" bilgisi çıkar. Zamanlayıcı duraklatılabilir.
 - **Sakin ekran:** Seans boyunca alt menü yoktur. Yanlışlıkla çıkışa karşı onay sorulur; yarıda çıkılsa da yazılanlar, günün planı ve okunan sayfa kaydedilir.
-- **Günün menüsü:** Sudoku, kelime avı teması ve günün sorusu tarihten üretilen bir tohumla (seed) seçilir. Aynı gün herkes aynı menüyü alır. Bu, ileride grupların aynı bulmacayı çözmesinin temelidir.
+- **Günün menüsü:** Bulmacalar, kelime avı teması ve günün sorusu tarihten üretilen bir tohumla (seed) seçilir. Aynı gün herkes aynı menüyü alır; gruplar bu sayede aynı bulmacaları çözer.
+- **Kâğıda geç:** Günün menüsü 4 sayfalık, yazdırılabilir bir **PDF** olur (bulmacalar, yazı alanları, katlanıp arkaya konan cevap sayfası). Sabah telefonu hiç açmadan kâğıtta yapılır; bitince uygulamada "Kâğıtta tamamladım" ile seriye eklenir.
+
+### Gruplar (Firebase)
+- **Grup kur / koda katıl:** Her grubun 6 karakterlik davet kodu vardır (karışan 0/O, 1/I karakterleri kullanılmaz).
+- **Bugünün masası:** Seans bitince sonuç gruplara kendiliğinden gönderilir. Skor tablosu çözülen bulmaca sayısı ve Sudoku süresine göre sıralanır; henüz oturmayanlar ayrıca listelenir.
+- **Kitap kulübü:** Ortak kitap, üyelerin ilerleme çubukları ve notlar. Notlar yazıldığı sayfaya göre **spoiler korumalıdır**: o sayfaya gelmeyen üye notu gizli görür, isterse açar.
+- Firebase ayarlanmamışsa uygulama tamamen **çevrimdışı** çalışır, Gruplar sekmesi bunu açıklar.
 
 ### Diğer ekranlar
 - **Bugün:** saate göre selamlama, günün menüsü, **seri (streak)**, haftalık kahve fincanı göstergesi, günün 3 işinin işaretlenmesi.
 - **Kitaplık:** Okunuyor / Okunacak / Bitti listeleri. **Google Books API** ile arama (başarısız olursa otomatik **Open Library** yedeği), elle ekleme, ilerleme çubuğu ve kaydırıcı. Son sayfaya gelince kitap otomatik "Bitti" olur.
 - **Günlük:** serbest yazım sayfaları, ruh hâli, okuma ve silme. Seans dışında da yeni sayfa yazılabilir.
-- **Profil:** son 7 günün grafiği ve toplam istatistikler (seans, süre, güncel/en uzun seri, Sudoku, kelime, sayfa, bitirilen kitap, ortalama ruh hâli).
-- **Hesap:** kayıt ol / giriş yap / çıkış / **hesabı sil** (şifre onayıyla, tüm veriler silinir). Form doğrulamaları var, şifreler tuzlanıp **SHA-256** ile özetlenir. Her kullanıcının verisi ayrı tutulur.
+- **Profil:** son 7 günün grafiği ve toplam istatistikler (seans, süre, güncel/en uzun seri, çözülen bulmaca, kelime, sayfa, bitirilen kitap, ortalama ruh hâli) ve **sabah hatırlatıcısı** (her gün seçilen saatte yerel bildirim).
+- **Hesap:** kayıt ol / giriş yap / çıkış / **hesabı sil** (şifre onayıyla, tüm veriler silinir). Firebase ayarlıysa **Firebase Authentication**, değilse cihazda tuzlanmış **SHA-256** özetiyle çalışır. Her kullanıcının verisi ayrı tutulur.
 
 ---
 
@@ -48,11 +55,14 @@ Kullanıcı ne kadar vakti olduğunu seçer: **15 dk (Espresso)**, **30 dk (Filt
 | Çatı | **Flutter 3.50 / Dart 3.14** | Tek kod tabanıyla Android, iOS ve web |
 | Arayüz | `material_ui` (Material 3) | Flutter 3.47'den itibaren Material bileşenleri bu pakette |
 | Durum yönetimi | **Provider** (`ChangeNotifier`) | Derste işlenen, sade ve test edilebilir yapı |
-| Yerel veri | `shared_preferences` (JSON) | İnternetsiz çalışma (offline-first) |
+| Bulut | **Firebase Authentication** + **Cloud Firestore** (NoSQL) | Hesaplar, gruplar, skorlar ve kitap kulübü; anlık güncellenen `Stream`'ler |
+| Yerel veri | `shared_preferences` (JSON) | Kişisel veriler (kitaplık, günlük, seanslar) cihazda; internetsiz çalışma |
+| Bildirim | `flutter_local_notifications` + `timezone` | Sabah hatırlatıcısı |
+| PDF | `pdf` + `printing` | "Kâğıda geç" çıktısı |
 | Ağ | `http` + **Google Books API** / **Open Library API** | Kitap arama, `FutureBuilder` ile yükleniyor/hata/sonuç durumları |
 | Güvenlik | `crypto` (SHA-256 + tuz) | Şifreler düz metin saklanmaz |
 | Yazı tipleri | Lora + Nunito (OFL, uygulamaya gömülü) | Kâğıt / kitap hissi, internetsiz de doğru görünüm |
-| Test | `flutter_test`, `http/testing` | Birim ve uçtan uca arayüz testleri |
+| Test | `flutter_test`, `http/testing`, `fake_cloud_firestore`, `firebase_auth_mocks`, Firestore emülatörü | Birim, uçtan uca arayüz ve güvenlik kuralı testleri |
 
 ### Renk paleti
 Krem `#F6F0E6` · Kâğıt `#FBF8F2` · Espresso `#4A3426` · Kahve `#7B5B45` · Latte `#D9C3A5` · Adaçayı `#5F7A5C`
@@ -65,28 +75,37 @@ Katmanlı bir yapı kullanılır: **Ekranlar → Provider'lar → Repository ara
 
 ```
 lib/
-├── main.dart                    # Başlatma (tarih yerelleştirme, depo)
+├── main.dart                    # Başlatma; Firebase ayarlıysa çevrimiçi, değilse yerel mod
+├── firebase_options.dart        # Firebase proje ayarları (boşsa çevrimdışı)
 ├── app.dart                     # MaterialApp, provider ağacı, oturum yönlendirmesi
 ├── core/                        # Tema, tarih yardımcıları, form doğrulayıcıları
 ├── models/                      # AppUser, Book, JournalEntry, DailyPlan, SessionRecord
 ├── data/
 │   ├── local_store.dart         # JSON anahtar-değer deposu
 │   ├── auth_repository.dart     # AuthRepository arayüzü + yerel uygulama
+│   ├── firebase_auth_repository.dart # Firebase Authentication uygulaması
+│   ├── social_repository.dart   # Gruplar, skorlar, kitap kulübü (Cloud Firestore)
 │   ├── user_data_repository.dart# Kullanıcı verisi arayüzü + yerel uygulama
 │   ├── book_search_service.dart # Google Books + Open Library
 │   └── stats.dart               # Seri ve istatistik hesapları (saf mantık)
-├── state/                       # Provider'lar: auth, routine, library, journal, session
+├── state/                       # Provider'lar: auth, routine, library, journal, session, reminder
+├── services/                    # Bildirim zamanlayıcı (arayüz + gerçek + boş)
+├── paper/                       # "Kâğıda geç" PDF menüsü
 ├── games/
 │   ├── sudoku/                  # Üretici/çözücü + oynanabilir tahta
-│   └── word_search/             # Üretici + oynanabilir ızgara
-├── content/daily_content.dart   # Günün soruları, kelime temaları, yazma ipuçları
-├── screens/                     # auth, home, session (+stages), library, journal, profile
+│   ├── word_search/             # Üretici + oynanabilir ızgara
+│   ├── crossword/               # Çengel bulmaca üretici + Türkçe klavyeli tahta
+│   └── seating/                 # "Masa düzeni" mantık bulmacası
+├── content/                     # Günün soruları, kelime temaları, çengel kelime havuzu, günün menüsü
+├── screens/                     # auth, home, session (+stages), library, journal, groups, paper, profile
 └── widgets/                     # Kahve fincanı göstergesi, kartlar, istatistik ızgarası
 ```
 
 ### Öne çıkan algoritmalar
 - **Sudoku üretici** (`lib/games/sudoku/sudoku.dart`): Önce geri izleme (backtracking) ile rastgele, tam dolu ve geçerli bir tahta üretilir. Sonra hücreler rastgele sırayla silinir. Her silmeden sonra çözüm sayısı (en az adaylı hücre sezgiseliyle, MRV) sayılır. Birden fazla çözüm çıkarsa hücre geri konur, böylece her bulmacanın **tek çözümü** vardır.
 - **Kelime avı üretici** (`lib/games/word_search/word_search.dart`): Kelimeler uzundan kısaya, rastgele yön ve konuma yerleştirilir; kesişen harfler paylaşılabilir. Boş hücreler Türk alfabesiyle doldurulur. Türkçe büyük harf dönüşümü (i→İ, ı→I) ayrıca ele alınır.
+- **Çengel bulmaca üretici** (`lib/games/crossword/crossword.dart`): İlk kelime ortaya yatay konur, sonraki her kelime mevcut harflerle **en çok kesişen** konuma yerleştirilir. Bitişik kelimelerin anlamsız harf dizileri oluşturmaması için komşu hücreler kontrol edilir; ızgara kırpılıp kelimeler satır sırasıyla numaralanır.
+- **Masa düzeni üretici** (`lib/games/seating/seating.dart`): Rastgele bir oturma düzeni seçilir, bu düzende doğru olan ipuçları (ör. "Cem uçlarda oturmuyor", "Ayşe, Bora'nın hemen solunda") karıştırılıp olası düzen sayısı **bire inene kadar** eklenir. Sonra gereksiz ipuçları atılır; her ipucu gereklidir ve çözüm tektir. İsimlerin ekleri Türkçe ünlü uyumuyla üretilir.
 - **Seri hesabı** (`lib/data/stats.dart`): Bugün henüz seans yapılmadıysa seri dünden itibaren sayılır. Böylece sabah uygulamayı açan kullanıcı serisini "kaybolmuş" görmez.
 
 ---
@@ -108,6 +127,26 @@ flutter run
 flutter run --dart-define=GOOGLE_BOOKS_API_KEY=ANAHTARINIZ
 ```
 
+### Firebase'i bağlama (Gruplar için)
+
+Firebase olmadan uygulama yerel modda çalışır. Grupları açmak için:
+
+1. [Firebase konsolunda](https://console.firebase.google.com) proje oluşturun; **Authentication → E-posta/Şifre**'yi açın, **Firestore Database** oluşturun.
+2. Proje ayarlarından bir **Web** ve bir **Android** uygulaması ekleyin (paket adı `com.sabahmasasi.sabah_masasi`).
+3. Verilen değerleri `lib/firebase_options.dart` içindeki boş sabitlere yazın (`projectId`, `apiKey`, `appId`, `messagingSenderId`). Bu değerler gizli değildir; erişimi güvenlik kuralları korur.
+4. Güvenlik kurallarını yükleyin: `firebase deploy --only firestore:rules` (ya da `firestore.rules` içeriğini konsoldaki **Kurallar** sekmesine yapıştırın).
+
+Veri modeli (NoSQL):
+
+```
+users/{uid}                       ad
+invites/{kod}                     groupId
+groups/{id}                       name, code, ownerId, memberIds[], members{uid: ad}, book{title, author, pageCount}
+groups/{id}/scores/{gün_uid}      puzzles, sudokuSeconds, minutes, onPaper
+groups/{id}/progress/{uid}        name, page
+groups/{id}/notes/{otomatik}      uid, name, text, page, createdAt
+```
+
 ### APK alma
 
 ```bash
@@ -125,18 +164,25 @@ flutter analyze
 flutter test
 ```
 
-53 test: Sudoku ve kelime avı motorları, seri/istatistik hesapları, kimlik doğrulama (hesap silme dahil), provider'lar (gece yarısı gün değişimi dahil), kitap arama (sahte HTTP istemcisiyle, yedek servise geçiş dahil), Sudoku ve kelime avı tahtalarının dokunma/sürükleme davranışı ve **uçtan uca arayüz testleri** (kayıt ol → seansı tamamla → sonuçları gör → çıkış/giriş; seanstan yarıda çıkış; hesap silme).
+85 Dart testi: bulmaca motorları (Sudoku, kelime avı, çengel, masa düzeni; yüzlerce tohumla tek çözüm/geçerlilik), tahtaların dokunma davranışı, seri/istatistik, yerel ve Firebase kimlik doğrulama (`firebase_auth_mocks`), gruplar/skor/kitap kulübü deposu (`fake_cloud_firestore`), hatırlatıcı, PDF menüsü, kitap arama ve **uçtan uca arayüz testleri** (kayıt → seans → sonuç; kâğıt modu; koda katılma → skor tablosu → kitap kulübü → spoiler koruması → gruptan ayrılma).
+
+Firestore **güvenlik kuralları** ayrıca gerçek Firestore emülatöründe 33 senaryoyla sınanır (başkası adına skor yazamama, üye olmayanın grubu görememesi, davet kodlarının listelenememesi vb.):
+
+```bash
+cd firestore_test && npm install && npm test
+```
 
 ---
 
 ## Yol haritası
 
-- [ ] **Firebase Authentication + Cloud Firestore:** Bulut yedekleme ve cihazlar arası senkronizasyon. `AuthRepository` ve `UserDataRepository` arayüzlerinin Firebase uygulamaları yazılacak.
-- [ ] **Sabah masası grupları:** Arkadaşlarla grup kurma, gruptakilerin aynı günün menüsünü alması, "bugün kim tamamladı" listesi, ortak seri.
-- [ ] **Kitap kulübü:** Aynı kitabı okuyan grup, sayfa ilerlemeleri ve bölüme bağlı, spoiler korumalı yorumlar.
-- [ ] **Sabah hatırlatıcısı:** Yerel bildirim.
-- [ ] **"Kâğıda geç" modu:** Günün menüsünü yazdırılabilir PDF olarak verip ekran süresini daha da azaltmak.
-- [ ] Barkodla (ISBN) kitap ekleme.
+- [x] Firebase Authentication + Cloud Firestore, gruplar, kitap kulübü
+- [x] Çengel bulmaca, Masa düzeni
+- [x] Sabah hatırlatıcısı
+- [x] "Kâğıda geç" PDF modu
+- [ ] Kişisel verilerin (kitaplık, günlük) isteğe bağlı bulut yedeği
+- [ ] Barkodla (ISBN) kitap ekleme
+- [ ] Grup içinde ortak seri ve haftalık özet
 
 ## Lisanslar
 Lora ve Nunito yazı tipleri SIL Open Font License ile kullanılmıştır (`assets/fonts/OFL-*.txt`).

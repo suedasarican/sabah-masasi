@@ -3,12 +3,13 @@ import 'package:provider/provider.dart';
 
 import '../../state/routine_provider.dart';
 
+import '../groups/groups_screen.dart';
 import '../journal/journal_screen.dart';
 import '../library/library_screen.dart';
 import '../profile/profile_screen.dart';
 import 'today_screen.dart';
 
-/// Alt gezinme çubuğuyla dört ana sekme.
+/// Alt gezinme çubuğuyla beş ana sekme.
 class HomeShell extends StatefulWidget {
   const HomeShell({super.key});
 
@@ -44,6 +45,7 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     TodayScreen(),
     LibraryScreen(),
     JournalScreen(),
+    GroupsScreen(),
     ProfileScreen(),
   ];
 
@@ -70,6 +72,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
             icon: Icon(Icons.edit_note_outlined),
             selectedIcon: Icon(Icons.edit_note),
             label: 'Günlük',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.groups_outlined),
+            selectedIcon: Icon(Icons.groups),
+            label: 'Gruplar',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline),

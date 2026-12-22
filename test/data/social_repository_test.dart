@@ -1,0 +1,160 @@
+import 'dart:math';
+
+import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:sabah_masasi/data/social_repository.dart';
+import 'package:sabah_masasi/models/app_user.dart';
+import 'package:sabah_masasi/models/social.dart';
+
+AppUser user(String id, String name) => AppUser(
+  id: id,
+  name: name,
+  email: '$id@ornek.com',
+  createdAt: DateTime(2026),
+);
+
+void main() {
+  late FakeFirebaseFirestore db;
+  late FirestoreSocialRepository elif;
+  late FirestoreSocialRepository can;
+
+  setUp(() {
+    db = FakeFirebaseFirestore();
+    elif = FirestoreSocialRepository(db, user('u1', 'Elif'), random: Random(1));
+    can = FirestoreSocialRepository(db, user('u2', 'Can'), random: Random(2));
+  });
+
+  test('grup kurulur, davet koduyla katılınır, iki üye de görür', () async {
+    final g = await elif.createGroup('  Sabahçılar ');
+    expect(g.name, 'Sabahçılar');
+    expect(g.code, hasLength(6));
+    expect(g.code, isNot(matches(RegExp('[01OI]'))));
+
+    final joined = await can.joinGroup(g.code.toLowerCase());
+    expect(joined.id, g.id);
+    expect(joined.members, {'u1': 'Elif', 'u2': 'Can'});
+
+    expect((await elif.watchGroups().first).single.id, g.id);
+    expect((await can.watchGroups().first).single.id, g.id);
+  });
+
+  test('geçersiz kod ve boş ad anlaşılır hata verir', () async {
+    expect(
+      () => can.joinGroup('XXXXXX'),
+      throwsA(
+        isA<SocialException>().having(
+          (e) => e.message,
+          'mesaj',
+          contains('bulunamadı'),
+        ),
+      ),
+    );
+    expect(() => elif.createGroup('  '), throwsA(isA<SocialException>()));
+  });
+
+  test(
+    'kurucu ayrılınca sahiplik devredilir; son üye çıkınca grup silinir',
+    () async {
+      final g = await elif.createGroup('Kulüp');
+      await can.joinGroup(g.code);
+      await elif.leaveGroup(g.id);
+      final after = await can.watchGroup(g.id).first;
+      expect(after!.ownerId, 'u2');
+      expect(after.members.keys, ['u2']);
+      expect(await elif.watchGroups().first, isEmpty);
+
+      await can.leaveGroup(g.id);
+      expect(await can.watchGroup(g.id).first, isNull);
+      expect(
+        (await db.collection('invites').doc(g.code).get()).exists,
+        isFalse,
+      );
+    },
+  );
+
+  test(
+    'skor tüm gruplara yazılır ve sıralanır; aynı gün tekrar yazmak günceller',
+    () async {
+      final a = await elif.createGroup('A');
+      final b = await elif.createGroup('B');
+      await can.joinGroup(a.code);
+
+      DailyScore score(String uid, String name, int puzzles, int sec) =>
+          DailyScore(
+            uid: uid,
+            name: name,
+            day: '2026-12-22',
+            puzzles: puzzles,
+            sudokuSeconds: sec,
+            minutes: 30,
+          );
+      await elif.shareScore(score('u1', 'Elif', 2, 400));
+      await can.shareScore(score('u2', 'Can', 2, 300));
+      await can.shareScore(score('u2', 'Can', 3, 300)); // güncelleme
+
+      final boardA = await elif.watchScores(a.id, '2026-12-22').first;
+      expect(boardA.map((s) => '${s.name}:${s.puzzles}'), ['Can:3', 'Elif:2']);
+      final boardB = await elif.watchScores(b.id, '2026-12-22').first;
+      expect(boardB.map((s) => s.name), ['Elif']);
+      expect(await elif.watchScores(a.id, '2026-12-21').first, isEmpty);
+    },
+  );
+
+  test(
+    'sıralama: eşit bulmacada hızlı Sudoku önce, çözülmemiş Sudoku sona',
+    () {
+      DailyScore s(String n, int p, int sec) => DailyScore(
+        uid: n,
+        name: n,
+        day: 'd',
+        puzzles: p,
+        sudokuSeconds: sec,
+        minutes: 0,
+      );
+      final list = [
+        s('a', 1, 0),
+        s('b', 1, 500),
+        s('c', 1, 200),
+        s('d', 2, 900),
+      ]..sort(DailyScore.compare);
+      expect(list.map((e) => e.name), ['d', 'c', 'b', 'a']);
+    },
+  );
+
+  test('kitap kulübü: kitap seçilir, ilerleme ve notlar paylaşılır', () async {
+    final g = await elif.createGroup('Kitap');
+    await can.joinGroup(g.code);
+    await elif.setBook(
+      g.id,
+      const ClubBook(
+        title: 'Kürk Mantolu Madonna',
+        author: 'Sabahattin Ali',
+        pageCount: 160,
+      ),
+    );
+    await elif.updateProgress(g.id, 40);
+    await can.updateProgress(g.id, 85);
+    await can.addNote(g.id, text: 'Raif Efendi çok etkileyici.', page: 80);
+    await elif.addNote(g.id, text: '   ', page: 10); // boş not yazılmaz
+
+    final group = await can.watchGroup(g.id).first;
+    expect(group!.book!.title, 'Kürk Mantolu Madonna');
+    expect(group.book!.pageCount, 160);
+    final progress = await elif.watchProgress(g.id).first;
+    expect(progress.map((p) => '${p.name}:${p.page}'), ['Can:85', 'Elif:40']);
+    final notes = await elif.watchNotes(g.id).first;
+    expect(notes.single.name, 'Can');
+    expect(notes.single.page, 80);
+
+    // Yeni kitap seçilince ilerleme sıfırlanır.
+    await can.setBook(
+      g.id,
+      const ClubBook(title: 'Saatleri Ayarlama Enstitüsü'),
+    );
+    expect(await elif.watchProgress(g.id).first, isEmpty);
+    expect(
+      () => can.setBook(g.id, const ClubBook(title: ' ')),
+      throwsA(isA<SocialException>()),
+    );
+  });
+}
