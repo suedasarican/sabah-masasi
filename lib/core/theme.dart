@@ -18,6 +18,15 @@ abstract final class AppColors {
   static const ink = Color(0xFF2E241D);
   static const muted = Color(0xFF8A7B6E);
   static const error = Color(0xFFB5523B);
+
+  /// Kahve köşesindeki çini fincanın İznik mavisi.
+  static const cini = Color(0xFF3F6A86);
+
+  /// Yaldızlı fincanın altın kenarı.
+  static const gold = Color(0xFFB8913A);
+
+  /// Kraft kâğıt bardak.
+  static const kraft = Color(0xFFC9A57C);
 }
 
 abstract final class AppFonts {
