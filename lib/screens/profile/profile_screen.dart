@@ -7,7 +7,9 @@ import '../../core/theme.dart';
 import '../../models/book.dart';
 import '../../models/journal_entry.dart';
 import '../../data/social_repository.dart';
+import '../../data/stats.dart';
 import '../../state/auth_provider.dart';
+import '../../state/journal_provider.dart';
 import '../../state/reminder_provider.dart';
 import '../../state/library_provider.dart';
 import '../../state/routine_provider.dart';
@@ -21,7 +23,12 @@ class ProfileScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     final user = auth.user;
-    final stats = context.watch<RoutineProvider>().stats;
+    final routine = context.watch<RoutineProvider>();
+    final stats = SessionStats(
+      routine.sessions,
+      today: routine.now,
+      journal: context.watch<JournalProvider>().entries,
+    );
     final finishedBooks = context
         .watch<LibraryProvider>()
         .byStatus(BookStatus.finished)

@@ -1,15 +1,33 @@
 import '../core/date_utils.dart';
+import '../models/journal_entry.dart';
 import '../models/session.dart';
 
 /// Seans kayıtlarından istatistik ve seri (streak) hesaplar.
 /// Saf mantık olduğu için birim testleriyle doğrulanır.
 class SessionStats {
-  SessionStats(List<SessionRecord> sessions, {DateTime? today})
-    : _sessions = sessions,
-      _today = dateOnly(today ?? DateTime.now()),
-      _days = sessions.map((s) => dayKey(s.startedAt)).toSet();
+  SessionStats(
+    List<SessionRecord> sessions, {
+    DateTime? today,
+    List<JournalEntry> journal = const [],
+  }) : _sessions = sessions,
+       _extraPages = [
+         for (final e in journal)
+           if (!sessions.any((s) => _writtenIn(e, s))) e,
+       ],
+       _today = dateOnly(today ?? DateTime.now()),
+       _days = sessions.map((s) => dayKey(s.startedAt)).toSet();
 
   final List<SessionRecord> _sessions;
+
+  /// Seans dışında, Günlük sekmesinden yazılan sayfalar. Seansta yazılanlar
+  /// zaten seans kaydında sayılır.
+  final List<JournalEntry> _extraPages;
+
+  static bool _writtenIn(JournalEntry e, SessionRecord s) =>
+      !s.onPaper &&
+      !e.createdAt.isBefore(s.startedAt) &&
+      !e.createdAt.isAfter(s.finishedAt);
+
   final DateTime _today;
   final Set<String> _days;
 
@@ -21,7 +39,9 @@ class SessionStats {
   int get paperSessions => _sessions.where((s) => s.onPaper).length;
   int get wordsFound => _sessions.fold(0, (sum, s) => sum + s.wordsFound);
   int get pagesRead => _sessions.fold(0, (sum, s) => sum + s.pagesRead);
-  int get journalWords => _sessions.fold(0, (sum, s) => sum + s.journalWords);
+  int get journalWords =>
+      _sessions.fold(0, (sum, s) => sum + s.journalWords) +
+      _extraPages.fold(0, (sum, e) => sum + e.wordCount);
 
   bool get doneToday => _days.contains(dayKey(_today));
 
@@ -71,7 +91,10 @@ class SessionStats {
 
   /// Ortalama ruh hâli puanı (1-5), kayıt yoksa null.
   double? get averageMood {
-    final moods = _sessions.map((s) => s.moodScore).whereType<int>().toList();
+    final moods = [
+      ..._sessions.map((s) => s.moodScore).whereType<int>(),
+      ..._extraPages.map((e) => e.moodScore).whereType<double>(),
+    ];
     if (moods.isEmpty) return null;
     return moods.reduce((a, b) => a + b) / moods.length;
   }

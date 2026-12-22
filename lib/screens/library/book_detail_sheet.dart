@@ -36,6 +36,9 @@ class _BookDetailState extends State<_BookDetail> {
   /// Kaydırıcı sürüklenirken gösterilen değer; parmak kalkınca kaydedilir.
   double? _dragPage;
 
+  /// Kayıtlı toplam sayfa sayısı düzeltiliyor mu?
+  bool _editingCount = false;
+
   @override
   void dispose() {
     _page.dispose();
@@ -128,9 +131,28 @@ class _BookDetailState extends State<_BookDetail> {
             ),
             const SizedBox(height: 20),
             if (book.pageCount > 0) ...[
-              Text(
-                '${_dragPage?.round() ?? book.currentPage} / ${book.pageCount} sayfa',
-                style: const TextStyle(fontWeight: FontWeight.w700),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      '${_dragPage?.round() ?? book.currentPage} / ${book.pageCount} sayfa',
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  IconButton(
+                    key: const Key('edit-page-count'),
+                    tooltip: 'Toplam sayfayı düzelt',
+                    icon: Icon(
+                      _editingCount ? Icons.close : Icons.edit_outlined,
+                      size: 20,
+                      color: AppColors.coffee,
+                    ),
+                    onPressed: () => setState(() {
+                      _editingCount = !_editingCount;
+                      _pageCount.text = '${book.pageCount}';
+                    }),
+                  ),
+                ],
               ),
               Slider(
                 value: (_dragPage ?? book.currentPage.toDouble()).clamp(
@@ -147,16 +169,18 @@ class _BookDetailState extends State<_BookDetail> {
                   if (mounted) setState(() => _dragPage = null);
                 },
               ),
-            ] else ...[
+            ] else
               const Text(
                 'Sayfa sayısını girersen ilerlemeni yüzde olarak görebilirsin.',
                 style: TextStyle(color: AppColors.muted),
               ),
+            if (book.pageCount == 0 || _editingCount) ...[
               const SizedBox(height: 8),
               Row(
                 children: [
                   Expanded(
                     child: TextField(
+                      key: const Key('page-count-field'),
                       controller: _pageCount,
                       keyboardType: TextInputType.number,
                       decoration: const InputDecoration(
@@ -168,9 +192,10 @@ class _BookDetailState extends State<_BookDetail> {
                   FilledButton(
                     onPressed: () {
                       final n = int.tryParse(_pageCount.text.trim());
-                      if (n != null && n > 0) {
-                        library.updateDetails(book.id, pageCount: n);
-                      }
+                      if (n == null || n <= 0 || n > 10000) return;
+                      library.updateDetails(book.id, pageCount: n);
+                      setState(() => _editingCount = false);
+                      FocusScope.of(context).unfocus();
                     },
                     child: const Text('Kaydet'),
                   ),
