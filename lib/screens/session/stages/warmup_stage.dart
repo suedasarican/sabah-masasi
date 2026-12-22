@@ -1,44 +1,105 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../../content/daily_menu.dart';
 import '../../../core/theme.dart';
-import '../../../games/sudoku/sudoku.dart';
+import '../../../games/crossword/crossword_board.dart';
 import '../../../games/sudoku/sudoku_board.dart';
 import '../../../state/session_controller.dart';
 
-/// Isınma: günün Sudoku'su.
-class WarmupStage extends StatelessWidget {
-  const WarmupStage({super.key, required this.puzzle});
+enum _WarmupTab { sudoku, crossword }
 
-  final SudokuPuzzle puzzle;
+/// Isınma: günün bulmacaları. Kullanıcı istediğini seçer; sekmeler arasında
+/// geçince ilerleme kaybolmaz.
+class WarmupStage extends StatefulWidget {
+  const WarmupStage({super.key, required this.menu});
+
+  final DailyMenu menu;
+
+  @override
+  State<WarmupStage> createState() => _WarmupStageState();
+}
+
+class _WarmupStageState extends State<WarmupStage> {
+  _WarmupTab _tab = _WarmupTab.sudoku;
 
   @override
   Widget build(BuildContext context) {
     final controller = context.read<SessionController>();
+    final sudoku = widget.menu.sudoku;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          'Günün Sudoku\'su · ${puzzle.difficulty.label}',
-          style: const TextStyle(
-            color: AppColors.coffee,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        const SizedBox(height: 4),
-        const Text(
-          'Her satır, sütun ve 3x3 kutuda 1-9 rakamları birer kez olmalı. '
-          'Acele yok; bitiremesen de olur.',
-          style: TextStyle(color: AppColors.muted, fontSize: 13),
+        SegmentedButton<_WarmupTab>(
+          segments: const [
+            ButtonSegment(
+              value: _WarmupTab.sudoku,
+              icon: Icon(Icons.grid_3x3),
+              label: Text('Sudoku'),
+            ),
+            ButtonSegment(
+              value: _WarmupTab.crossword,
+              icon: Icon(Icons.abc),
+              label: Text('Çengel'),
+            ),
+          ],
+          selected: {_tab},
+          onSelectionChanged: (s) => setState(() => _tab = s.first),
         ),
         const SizedBox(height: 14),
-        SudokuGame(
-          puzzle: puzzle,
-          onSolved: (elapsed) {
-            controller
-              ..sudokuSolved = true
-              ..sudokuSeconds = elapsed.inSeconds;
-          },
+        Offstage(
+          offstage: _tab != _WarmupTab.sudoku,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Günün Sudoku\'su · ${sudoku.difficulty.label}',
+                style: const TextStyle(
+                  color: AppColors.coffee,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Her satır, sütun ve 3x3 kutuda 1-9 rakamları birer kez olmalı. '
+                'Acele yok; bitiremesen de olur.',
+                style: TextStyle(color: AppColors.muted, fontSize: 13),
+              ),
+              const SizedBox(height: 14),
+              SudokuGame(
+                puzzle: sudoku,
+                onSolved: (elapsed) => controller
+                  ..sudokuSolved = true
+                  ..sudokuSeconds = elapsed.inSeconds,
+              ),
+            ],
+          ),
+        ),
+        Offstage(
+          offstage: _tab != _WarmupTab.crossword,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Günün çengel bulmacası',
+                style: TextStyle(
+                  color: AppColors.coffee,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'Bir hücreye dokun, harfleri alttaki klavyeden yaz. '
+                'Aynı hücreye tekrar dokunursan yön değişir.',
+                style: TextStyle(color: AppColors.muted, fontSize: 13),
+              ),
+              const SizedBox(height: 14),
+              CrosswordGame(
+                puzzle: widget.menu.crossword,
+                onSolved: (_) => controller.crosswordSolved = true,
+              ),
+            ],
+          ),
         ),
       ],
     );

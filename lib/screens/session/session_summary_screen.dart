@@ -49,6 +49,13 @@ class SessionSummaryScreen extends StatelessWidget {
                   label: 'Seans süresi',
                 ),
                 StatTile(
+                  icon: Icons.extension_outlined,
+                  value: '${record.puzzlesSolved}',
+                  label: record.sudokuSolved
+                      ? 'Bulmaca · Sudoku ${formatClock(record.sudokuSeconds)}'
+                      : 'Çözülen bulmaca',
+                ),
+                StatTile(
                   icon: Icons.grid_3x3,
                   value: record.sudokuSolved
                       ? formatClock(record.sudokuSeconds)

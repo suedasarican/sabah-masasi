@@ -107,6 +107,11 @@ void main() {
     // Özet ekranı.
     expect(find.text('Afiyet olsun!'), findsOneWidget);
     expect(find.text('🤩'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('summary-done')),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     await tester.tap(find.byKey(const Key('summary-done')));
     await tester.pumpAndSettle();
 
@@ -292,42 +297,52 @@ void main() {
     expect(find.text('E-posta veya şifre hatalı.'), findsOneWidget);
   });
 
-  testWidgets('kâğıda geç: menü PDF olarak açılır, kâğıtta yapılan sabah seriye sayılır', (
-    tester,
-  ) async {
-    tester.view.physicalSize = const Size(1080, 2400);
-    tester.view.devicePixelRatio = 2.6;
-    addTearDown(tester.view.reset);
+  testWidgets(
+    'kâğıda geç: menü PDF olarak açılır, kâğıtta yapılan sabah seriye sayılır',
+    (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.6;
+      addTearDown(tester.view.reset);
 
-    SharedPreferences.setMockInitialValues({});
-    final store = await LocalStore.open();
-    await tester.pumpWidget(SabahMasasiApp(store: store));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Hesabın yok mu? Kayıt ol'));
-    await tester.pumpAndSettle();
-    await tester.enterText(find.byKey(const Key('register-name')), 'Ece');
-    await tester.enterText(find.byKey(const Key('register-email')), 'ece@ornek.com');
-    await tester.enterText(find.byKey(const Key('register-password')), 'kahve123');
-    await tester.enterText(find.byKey(const Key('register-confirm')), 'kahve123');
-    await tester.tap(find.byKey(const Key('register-submit')));
-    await tester.pumpAndSettle();
+      SharedPreferences.setMockInitialValues({});
+      final store = await LocalStore.open();
+      await tester.pumpWidget(SabahMasasiApp(store: store));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hesabın yok mu? Kayıt ol'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byKey(const Key('register-name')), 'Ece');
+      await tester.enterText(
+        find.byKey(const Key('register-email')),
+        'ece@ornek.com',
+      );
+      await tester.enterText(
+        find.byKey(const Key('register-password')),
+        'kahve123',
+      );
+      await tester.enterText(
+        find.byKey(const Key('register-confirm')),
+        'kahve123',
+      );
+      await tester.tap(find.byKey(const Key('register-submit')));
+      await tester.pumpAndSettle();
 
-    await tester.tap(find.byKey(const Key('go-paper')));
-    await tester.pumpAndSettle();
-    expect(find.text('Kâğıtta ne kadar vaktin var?'), findsOneWidget);
-    await tester.tap(find.byKey(const Key('length-medium')));
-    await _pumpFrames(tester, 10);
-    expect(find.text('Kâğıda geç'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('go-paper')));
+      await tester.pumpAndSettle();
+      expect(find.text('Kâğıtta ne kadar vaktin var?'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('length-medium')));
+      await _pumpFrames(tester, 10);
+      expect(find.text('Kâğıda geç'), findsOneWidget);
 
-    await tester.tap(find.byKey(const Key('paper-done')));
-    await _pumpFrames(tester, 10);
-    await tester.tap(find.byKey(const Key('paper-sudoku')));
-    await tester.tap(find.text('😊 İyi'));
-    await tester.pump();
-    await tester.tap(find.byKey(const Key('paper-save')));
-    await _pumpFrames(tester, 10);
+      await tester.tap(find.byKey(const Key('paper-done')));
+      await _pumpFrames(tester, 10);
+      await tester.tap(find.byKey(const Key('paper-sudoku')));
+      await tester.tap(find.text('😊 İyi'));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('paper-save')));
+      await _pumpFrames(tester, 10);
 
-    expect(find.text('Bugünkü kahvaltın tamam ☕'), findsOneWidget);
-    expect(find.text('1 günlük seri 🔥'), findsOneWidget);
-  });
+      expect(find.text('Bugünkü kahvaltın tamam ☕'), findsOneWidget);
+      expect(find.text('1 günlük seri 🔥'), findsOneWidget);
+    },
+  );
 }

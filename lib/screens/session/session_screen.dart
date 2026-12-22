@@ -4,8 +4,6 @@ import 'package:provider/provider.dart';
 import '../../content/daily_menu.dart';
 import '../../core/date_utils.dart';
 import '../../core/theme.dart';
-import '../../games/sudoku/sudoku.dart';
-import '../../games/word_search/word_search.dart';
 import '../../models/session.dart';
 import '../../state/routine_provider.dart';
 import '../../state/session_controller.dart';
@@ -40,9 +38,7 @@ class SessionScreen extends StatefulWidget {
 
 class _SessionScreenState extends State<SessionScreen> {
   late final SessionController _controller;
-  late final SudokuPuzzle _sudoku;
-  late final WordSearchPuzzle _wordSearch;
-  late final String _themeName;
+  late final DailyMenu _menu;
   final _hooks = StageHooks();
   bool _saving = false;
 
@@ -53,10 +49,7 @@ class _SessionScreenState extends State<SessionScreen> {
       length: widget.length,
       autoStartTimer: widget.autoStartTimer,
     );
-    final menu = DailyMenu(context.read<RoutineProvider>().now, widget.length);
-    _sudoku = menu.sudoku;
-    _wordSearch = menu.wordSearch;
-    _themeName = menu.themeName;
+    _menu = DailyMenu(context.read<RoutineProvider>().now, widget.length);
   }
 
   @override
@@ -143,12 +136,12 @@ class _SessionScreenState extends State<SessionScreen> {
                       key: ValueKey(c.stage),
                       padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
                       child: switch (c.stage) {
-                        SessionStage.warmup => WarmupStage(puzzle: _sudoku),
+                        SessionStage.warmup => WarmupStage(menu: _menu),
                         SessionStage.focus => FocusStage(hooks: _hooks),
                         SessionStage.peak => PeakStage(
                           hooks: _hooks,
-                          puzzle: _wordSearch,
-                          themeName: _themeName,
+                          puzzle: _menu.wordSearch,
+                          themeName: _menu.themeName,
                         ),
                         SessionStage.cooldown => CooldownStage(hooks: _hooks),
                       },

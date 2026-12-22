@@ -1,9 +1,11 @@
 import 'dart:math';
 
 import '../core/date_utils.dart';
+import '../games/crossword/crossword.dart';
 import '../games/sudoku/sudoku.dart';
 import '../games/word_search/word_search.dart';
 import '../models/session.dart';
+import 'crossword_words.dart';
 import 'daily_content.dart';
 
 /// Bir günün, seçilen seans uzunluğuna göre bulmaca menüsü.
@@ -39,6 +41,16 @@ class DailyMenu {
       size: length == SessionLength.short ? 9 : 10,
       allowBackwards: length == SessionLength.long,
     );
+
+    crossword = CrosswordGenerator(Random(seed * 7 + length.index)).generate(
+      crosswordEntries,
+      size: 9,
+      wordCount: switch (length) {
+        SessionLength.short => 5,
+        SessionLength.medium => 6,
+        SessionLength.long => 8,
+      },
+    );
   }
 
   final DateTime date;
@@ -46,5 +58,6 @@ class DailyMenu {
   final DailyContent content;
   late final SudokuPuzzle sudoku;
   late final WordSearchPuzzle wordSearch;
+  late final CrosswordPuzzle crossword;
   late final String themeName;
 }

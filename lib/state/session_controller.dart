@@ -34,6 +34,7 @@ class SessionController extends ChangeNotifier {
   // Aşamalarda toplanan sonuçlar.
   bool sudokuSolved = false;
   int sudokuSeconds = 0;
+  bool crosswordSolved = false;
   int wordsFound = 0;
   int wordsTotal = 0;
   int pagesRead = 0;
@@ -87,6 +88,7 @@ class SessionController extends ChangeNotifier {
     pagesRead: pagesRead,
     journalWords: journalWords,
     moodScore: moodScore,
+    crosswordSolved: crosswordSolved,
   );
 
   void _resetStageTimer() {

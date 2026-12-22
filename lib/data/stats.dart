@@ -17,6 +17,8 @@ class SessionStats {
   int get totalSeconds => _sessions.fold(0, (sum, s) => sum + s.activeSeconds);
   int get totalMinutes => (totalSeconds / 60).round();
   int get sudokusSolved => _sessions.where((s) => s.sudokuSolved).length;
+  int get puzzlesSolved => _sessions.fold(0, (sum, s) => sum + s.puzzlesSolved);
+  int get paperSessions => _sessions.where((s) => s.onPaper).length;
   int get wordsFound => _sessions.fold(0, (sum, s) => sum + s.wordsFound);
   int get pagesRead => _sessions.fold(0, (sum, s) => sum + s.pagesRead);
   int get journalWords => _sessions.fold(0, (sum, s) => sum + s.journalWords);

@@ -32,7 +32,7 @@ void main() {
 
   for (final length in SessionLength.values) {
     test(
-      '${length.minutes} dakikalık menü için 3 sayfalık PDF üretilir',
+      '${length.minutes} dakikalık menü için 4 sayfalık PDF üretilir',
       () async {
         final bytes = await buildPaperMenu(
           DailyMenu(DateTime(2026, 12, 22), length),
@@ -41,7 +41,7 @@ void main() {
         );
         expect(String.fromCharCodes(bytes.take(5)), '%PDF-');
         final text = String.fromCharCodes(bytes);
-        expect(RegExp(r'/Type\s*/Page\b').allMatches(text).length, 3);
+        expect(RegExp(r'/Type\s*/Page\b').allMatches(text).length, 4);
       },
     );
   }

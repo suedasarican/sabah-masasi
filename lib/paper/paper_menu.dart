@@ -5,6 +5,8 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 
 import '../content/daily_menu.dart';
+import '../games/crossword/crossword.dart';
+import '../games/word_search/word_search.dart' show GridPos;
 import '../models/session.dart';
 
 /// PDF'te kullanılan yazı tipleri. Türkçe harfler (ç, ğ, ı, İ, ö, ş, ü) için
@@ -212,6 +214,54 @@ Future<Uint8List> buildPaperMenu(
     ),
   );
 
+  // Isınmanın ikinci bulmacası: çengel
+  final cw = menu.crossword;
+  pw.Widget clues(String title, List<CrosswordWord> words) => pw.Column(
+    crossAxisAlignment: pw.CrossAxisAlignment.start,
+    children: [
+      pw.Text(
+        title,
+        style: pw.TextStyle(font: fonts.serif, fontSize: 12, color: _espresso),
+      ),
+      pw.SizedBox(height: 4),
+      for (final w in words)
+        pw.Padding(
+          padding: const pw.EdgeInsets.only(bottom: 3),
+          child: pw.Text(
+            '${w.number}. ${w.clue} (${w.length})',
+            style: const pw.TextStyle(fontSize: 10),
+          ),
+        ),
+    ],
+  );
+  doc.addPage(
+    pw.Page(
+      pageFormat: PdfPageFormat.a4,
+      margin: const pw.EdgeInsets.fromLTRB(40, 36, 40, 36),
+      build: (_) => pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          header('Isınma · ikinci bulmaca'),
+          stageTitle(
+            SessionStage.warmup,
+            'Günün çengel bulmacası (isteğe bağlı)',
+          ),
+          pw.SizedBox(height: 6),
+          pw.Center(child: _crosswordGrid(cw, fonts, cell: 34)),
+          pw.SizedBox(height: 16),
+          pw.Row(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: [
+              pw.Expanded(child: clues('Soldan sağa', cw.across)),
+              pw.SizedBox(width: 16),
+              pw.Expanded(child: clues('Yukarıdan aşağı', cw.down)),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+
   // 2. sayfa: Zirve + Soğuma
   final ws = menu.wordSearch;
   doc.addPage(
@@ -404,12 +454,85 @@ Future<Uint8List> buildPaperMenu(
               ),
             ],
           ),
+          pw.SizedBox(height: 18),
+          pw.Text(
+            'Çengel bulmaca',
+            style: pw.TextStyle(
+              font: fonts.serif,
+              fontSize: 12,
+              color: _espresso,
+            ),
+          ),
+          pw.SizedBox(height: 6),
+          _crosswordGrid(cw, fonts, cell: 20, showAnswers: true),
         ],
       ),
     ),
   );
 
   return doc.save();
+}
+
+/// Çengel ızgarası: harf hücreleri çerçeveli, başlangıçlarda numara.
+pw.Widget _crosswordGrid(
+  CrosswordPuzzle p,
+  PaperFonts fonts, {
+  required double cell,
+  bool showAnswers = false,
+}) {
+  return pw.Column(
+    mainAxisSize: pw.MainAxisSize.min,
+    children: [
+      for (var r = 0; r < p.rows; r++)
+        pw.Row(
+          mainAxisSize: pw.MainAxisSize.min,
+          children: [
+            for (var c = 0; c < p.cols; c++)
+              () {
+                final pos = GridPos(r, c);
+                if (!p.isCell(pos)) {
+                  return pw.SizedBox(width: cell, height: cell);
+                }
+                final number = p.numberAt(pos);
+                return pw.Container(
+                  width: cell,
+                  height: cell,
+                  decoration: pw.BoxDecoration(
+                    border: pw.Border.all(color: _espresso, width: 0.8),
+                  ),
+                  child: pw.Stack(
+                    children: [
+                      if (number != null)
+                        pw.Positioned(
+                          left: 2,
+                          top: 1,
+                          child: pw.Text(
+                            '$number',
+                            style: pw.TextStyle(
+                              fontSize: cell * 0.24,
+                              color: _coffee,
+                            ),
+                          ),
+                        ),
+                      if (showAnswers)
+                        pw.Center(
+                          child: pw.Text(
+                            p.solution[pos]!,
+                            style: pw.TextStyle(
+                              font: fonts.serif,
+                              fontSize: cell * 0.5,
+                              color: _ink,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              }(),
+          ],
+        ),
+    ],
+  );
 }
 
 /// 9x9 Sudoku ızgarası. [givens] verilirse oradaki rakamlar koyu, diğerleri

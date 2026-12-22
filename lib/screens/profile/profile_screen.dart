@@ -108,8 +108,8 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 StatTile(
                   icon: Icons.grid_3x3,
-                  value: '${stats.sudokusSolved}',
-                  label: 'Çözülen Sudoku',
+                  value: '${stats.puzzlesSolved}',
+                  label: 'Çözülen bulmaca',
                 ),
                 StatTile(
                   icon: Icons.search,
