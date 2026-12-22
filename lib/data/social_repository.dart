@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/app_user.dart';
+import '../models/book.dart';
 import '../models/social.dart';
 
 class SocialException implements Exception {
@@ -37,15 +38,29 @@ abstract interface class SocialRepository {
   Future<void> shareScore(DailyScore score);
   Stream<List<DailyScore>> watchScores(String groupId, String day);
 
-  Future<void> setBook(String groupId, ClubBook book);
-  Future<void> updateProgress(String groupId, int page);
+  /// Grubun rafına kayıtlı kitaplar. Eski sürümün tek kitabı için
+  /// [Group.shelfWith] kullanılır.
+  Stream<List<Book>> watchBooks(String groupId);
+
+  /// Kitabı grubun rafına koyar; aynısı varsa [SocialException] atar.
+  Future<Book> addBook(
+    String groupId,
+    BookSearchResult book,
+    BookStatus status,
+  );
+  Future<void> setBookStatus(String groupId, String bookId, BookStatus status);
+  Future<void> removeBook(String groupId, String bookId);
+  Future<void> updateProgress(String groupId, String bookId, int page);
   Stream<List<ClubProgress>> watchProgress(String groupId);
   Future<void> addNote(
-    String groupId, {
+    String groupId,
+    String bookId, {
     required String text,
     required int page,
   });
-  Stream<List<ClubNote>> watchNotes(String groupId);
+
+  /// Kitabın notları, en yenisi başta.
+  Stream<List<ClubNote>> watchNotes(String groupId, String bookId);
 
   Future<void> sendMessage(String groupId, String text);
   Future<void> deleteMessage(String groupId, String messageId);
@@ -72,10 +87,11 @@ abstract interface class SocialRepository {
 ///
 /// Şema:
 /// - `groups/{id}`: name, code, ownerId, memberIds[], members{uid: ad},
-///   avatars{uid: kod}, gameRound, book
+///   avatars{uid: kod}, gameRound, book (şu an okunan kitabın özeti)
+/// - `groups/{id}/books/{otomatik}`: raftaki ortak kitap
 /// - `groups/{id}/scores/{gün_uid}`: DailyScore
-/// - `groups/{id}/progress/{uid}`: name, page
-/// - `groups/{id}/notes/{otomatik}`: uid, name, text, page, createdAt
+/// - `groups/{id}/progress/{uid}`: name, pages{kitap: sayfa}
+/// - `groups/{id}/notes/{otomatik}`: uid, name, text, page, bookId, createdAt
 /// - `groups/{id}/messages/{otomatik}`: uid, name, text, createdAt (sunucu saati)
 /// - `groups/{id}/finds/{tur_kelime}`: uid, round, word
 /// - `invites/{kod}`: groupId (gruba üye olmayan biri kodla grubu bulabilsin
@@ -179,6 +195,7 @@ class FirestoreSocialRepository implements SocialRepository {
       // (Firestore bir belgeyi silince alt koleksiyonlarını silmez).
       for (final sub in const [
         'scores',
+        'books',
         'progress',
         'notes',
         'messages',
@@ -279,27 +296,126 @@ class FirestoreSocialRepository implements SocialRepository {
               ..sort(DailyScore.compare),
       );
 
+  CollectionReference<Map<String, dynamic>> _books(String groupId) =>
+      _groups.doc(groupId).collection('books');
+
   @override
-  Future<void> setBook(String groupId, ClubBook book) async {
-    if (book.title.trim().isEmpty) {
-      throw const SocialException('Kitabın adını yaz.');
-    }
-    await _groups.doc(groupId).update({'book': book.toMap()});
-    // Yeni kitapta herkes baştan başlar.
-    final progress = await _groups.doc(groupId).collection('progress').get();
+  Stream<List<Book>> watchBooks(String groupId) =>
+      _books(groupId).snapshots().map(_toBooks);
+
+  static List<Book> _toBooks(QuerySnapshot<Map<String, dynamic>> q) => [
+    for (final d in q.docs) clubBookFromMap(d.id, d.data()),
+  ];
+
+  /// Raftaki değişikliği ve grup belgesindeki "şu an okunan" özetini birlikte
+  /// yazar. Eski sürümün tek kitabı da ilk değişiklikte rafa kaydedilir.
+  Future<void> _changeShelf(
+    String groupId,
+    List<Book> Function(List<Book> shelf) change,
+  ) async {
+    final ref = _groups.doc(groupId);
+    final doc = await ref.get();
+    if (!doc.exists) throw const SocialException('Grup bulunamadı.');
+    final stored = _toBooks(await _books(groupId).get());
+    final before = Group.fromMap(doc.id, doc.data()!).shelfWith(stored);
+    final after = change(before);
+
     final batch = _db.batch();
-    for (final p in progress.docs) {
-      batch.delete(p.reference);
+    for (final b in after) {
+      if (!stored.contains(b)) {
+        batch.set(_books(groupId).doc(b.id), clubBookToMap(b));
+      }
     }
+    for (final b in stored) {
+      if (!after.any((a) => a.id == b.id)) {
+        batch.delete(_books(groupId).doc(b.id));
+      }
+    }
+    final reading = after.where((b) => b.status == BookStatus.reading).toList()
+      ..sort((a, b) => a.addedAt.compareTo(b.addedAt));
+    final current = reading.lastOrNull;
+    batch.update(ref, {
+      'book': current == null
+          ? null
+          : ClubBook(
+              id: current.id,
+              title: current.title,
+              author: current.authors.join(', '),
+              pageCount: current.pageCount,
+            ).toMap(),
+    });
     await batch.commit();
   }
 
   @override
-  Future<void> updateProgress(String groupId, int page) => _groups
-      .doc(groupId)
-      .collection('progress')
-      .doc(_me.id)
-      .set({'name': _me.name, 'page': max(0, page)});
+  Future<Book> addBook(
+    String groupId,
+    BookSearchResult book,
+    BookStatus status,
+  ) async {
+    final title = book.title.trim();
+    if (title.isEmpty) throw const SocialException('Kitabın adını yaz.');
+    final now = DateTime.now();
+    final added = Book(
+      id: _books(groupId).doc().id,
+      title: title.length > 300 ? title.substring(0, 300) : title,
+      authors: book.authors.take(10).toList(),
+      pageCount: book.pageCount,
+      thumbnailUrl: book.thumbnailUrl,
+      isbn: book.isbn,
+      status: status,
+      addedAt: now,
+      finishedAt: status == BookStatus.finished ? now : null,
+    );
+    await _changeShelf(groupId, (shelf) {
+      final same = findSameBook(
+        shelf,
+        isbn: book.isbn,
+        title: title,
+        authors: book.authors,
+      );
+      if (same != null) {
+        throw const SocialException('Bu kitap zaten grubun rafında.');
+      }
+      return [...shelf, added];
+    });
+    return added;
+  }
+
+  @override
+  Future<void> setBookStatus(
+    String groupId,
+    String bookId,
+    BookStatus status,
+  ) => _changeShelf(
+    groupId,
+    (shelf) => [
+      for (final b in shelf)
+        b.id == bookId && b.status != status
+            ? b.copyWith(
+                status: status,
+                finishedAt: DateTime.now(),
+                clearFinishedAt: status != BookStatus.finished,
+              )
+            : b,
+    ],
+  );
+
+  @override
+  Future<void> removeBook(String groupId, String bookId) => _changeShelf(
+    groupId,
+    (shelf) => [
+      for (final b in shelf)
+        if (b.id != bookId) b,
+    ],
+  );
+
+  @override
+  Future<void> updateProgress(String groupId, String bookId, int page) =>
+      _groups.doc(groupId).collection('progress').doc(_me.id).set({
+        'name': _me.name,
+        'pages': {bookId: max(0, page)},
+      }, SetOptions(merge: true));
 
   @override
   Stream<List<ClubProgress>> watchProgress(String groupId) => _groups
@@ -307,14 +423,13 @@ class FirestoreSocialRepository implements SocialRepository {
       .collection('progress')
       .snapshots()
       .map(
-        (q) =>
-            q.docs.map((d) => ClubProgress.fromMap(d.id, d.data())).toList()
-              ..sort((a, b) => b.page.compareTo(a.page)),
+        (q) => [for (final d in q.docs) ClubProgress.fromMap(d.id, d.data())],
       );
 
   @override
   Future<void> addNote(
-    String groupId, {
+    String groupId,
+    String bookId, {
     required String text,
     required int page,
   }) async {
@@ -325,18 +440,26 @@ class FirestoreSocialRepository implements SocialRepository {
       'name': _me.name,
       'text': trimmed,
       'page': max(0, page),
+      'bookId': bookId,
       'createdAt': DateTime.now().toIso8601String(),
     });
   }
 
   @override
-  Stream<List<ClubNote>> watchNotes(String groupId) => _groups
-      .doc(groupId)
-      .collection('notes')
-      .orderBy('createdAt', descending: true)
-      .limit(100)
-      .snapshots()
-      .map((q) => q.docs.map((d) => ClubNote.fromMap(d.id, d.data())).toList());
+  Stream<List<ClubNote>> watchNotes(String groupId, String bookId) {
+    final notes = _groups.doc(groupId).collection('notes');
+    // Eski notlarda kitap kimliği yoktur ve eksik alan sorgulanamaz.
+    final legacy = bookId == ClubBook.legacyId;
+    return (legacy ? notes : notes.where('bookId', isEqualTo: bookId))
+        .snapshots()
+        .map(
+          (q) => [
+            for (final d in q.docs)
+              if ((d.data()['bookId'] ?? ClubBook.legacyId) == bookId)
+                ClubNote.fromMap(d.id, d.data()),
+          ]..sort((a, b) => b.createdAt.compareTo(a.createdAt)),
+        );
+  }
 
   CollectionReference<Map<String, dynamic>> _messages(String groupId) =>
       _groups.doc(groupId).collection('messages');

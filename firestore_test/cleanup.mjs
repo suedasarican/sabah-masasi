@@ -16,9 +16,9 @@ for (const email of emails) {
     const groups = await getDocs(query(collection(db, 'groups'), where('memberIds', 'array-contains', user.uid)));
     for (const g of groups.docs) {
       const last = (g.data().memberIds || []).length <= 1;
-      for (const sub of ['scores', 'progress', 'notes']) {
+      for (const sub of ['scores', 'books', 'progress', 'notes', 'messages', 'finds']) {
         const q = last ? collection(db, 'groups', g.id, sub)
-          : sub === 'progress' ? null : query(collection(db, 'groups', g.id, sub), where('uid', '==', user.uid));
+          : ['progress', 'books'].includes(sub) ? null : query(collection(db, 'groups', g.id, sub), where('uid', '==', user.uid));
         if (q) for (const d of (await getDocs(q)).docs) await deleteDoc(d.ref);
       }
       if (last) { await deleteDoc(doc(db, 'invites', g.data().code)); await deleteDoc(g.ref); }

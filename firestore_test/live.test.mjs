@@ -58,8 +58,9 @@ await expectOk('skor tablosu okunur', async () => {
   if (q.size !== 1) throw new Error('skor sayısı ' + q.size);
 });
 await expectOk('kitap seçilir', () => updateDoc(doc(a.db, 'groups', gid), { book: { title: 'Kürk Mantolu Madonna', author: 'Sabahattin Ali', pageCount: 160 } }));
-await expectOk('sayfa paylaşılır', () => setDoc(doc(b.db, 'groups', gid, 'progress', b.uid), { name: b.name, page: 40 }));
-await expectOk('not yazılır', () => addDoc(collection(b.db, 'groups', gid, 'notes'), { uid: b.uid, name: b.name, text: 'Canlı test notu', page: 10, createdAt: new Date().toISOString() }));
+await expectOk('kitap rafa konur', () => setDoc(doc(a.db, 'groups', gid, 'books', 'b1'), { title: 'Kürk Mantolu Madonna', authors: ['Sabahattin Ali'], pageCount: 160, thumbnailUrl: null, isbn: null, status: 'reading', addedAt: new Date().toISOString(), finishedAt: null }));
+await expectOk('sayfa paylaşılır', () => setDoc(doc(b.db, 'groups', gid, 'progress', b.uid), { name: b.name, pages: { b1: 40 } }));
+await expectOk('not yazılır', () => addDoc(collection(b.db, 'groups', gid, 'notes'), { uid: b.uid, name: b.name, text: 'Canlı test notu', page: 10, bookId: 'b1', createdAt: new Date().toISOString() }));
 await expectDenied('davet kodu değiştirilemez', () => updateDoc(doc(a.db, 'groups', gid), { code: 'HACKED' }));
 
 // Temizlik: uygulamadaki "ayrıl" mantığıyla.
@@ -72,7 +73,7 @@ await expectOk('B ayrılır (kendi verisini silerek)', async () => {
   await updateDoc(doc(b.db, 'groups', gid), { memberIds: arrayRemove(b.uid), [`members.${b.uid}`]: deleteField() });
 });
 await expectOk('son üye grubu siler', async () => {
-  for (const sub of ['scores', 'progress', 'notes']) {
+  for (const sub of ['scores', 'books', 'progress', 'notes']) {
     const q = await getDocs(collection(a.db, 'groups', gid, sub));
     for (const d of q.docs) await deleteDoc(d.ref);
   }

@@ -9,6 +9,16 @@ import 'bookcase_painters.dart';
 import 'cover_color.dart';
 import 'shelf_layout.dart';
 
+/// Kitaplıkta kendi raflarında duran, etiketli bölüm.
+class ShelfSection {
+  const ShelfSection(this.label, this.books);
+
+  final String label;
+
+  /// Raf sırasıyla kitaplar.
+  final List<Book> books;
+}
+
 /// Kitapların raflarda sırt sırta durduğu ahşap kitaplık.
 ///
 /// Bir kitaba dokununca kitap raftan öne çekilir, ön kapağı ve kısa bilgi
@@ -16,7 +26,8 @@ import 'shelf_layout.dart';
 class Bookcase extends StatefulWidget {
   const Bookcase({
     super.key,
-    required this.books,
+    this.books = const [],
+    this.sections = const [],
     required this.onOpen,
     this.arrivingId,
     this.onArrived,
@@ -26,6 +37,10 @@ class Bookcase extends StatefulWidget {
 
   /// Raf sırasıyla kitaplar (ilk kitap sol üstte).
   final List<Book> books;
+
+  /// Verilirse [books] yerine bölümler alt alta dizilir; her bölüm yeni
+  /// raftan başlar.
+  final List<ShelfSection> sections;
   final void Function(Book book) onOpen;
 
   /// Az önce eklenen kitap: görünür olana kadar kaydırılır, rafına konur.
@@ -58,6 +73,14 @@ class _BookcaseState extends State<Bookcase> {
   String? _selectedId;
   List<ShelfRow> _rows = const [];
 
+  /// Bölümün başladığı raf → etiketi.
+  Map<int, String> _plates = const {};
+
+  List<Book> get _books => _booksOf(widget);
+
+  static List<Book> _booksOf(Bookcase w) =>
+      w.sections.isEmpty ? w.books : [for (final s in w.sections) ...s.books];
+
   @override
   void initState() {
     super.initState();
@@ -68,7 +91,11 @@ class _BookcaseState extends State<Bookcase> {
   void didUpdateWidget(Bookcase old) {
     super.didUpdateWidget(old);
     if (widget.arrivingId != old.arrivingId) _showArriving();
-    if (!widget.books.any((b) => b.id == _selectedId)) _selectedId = null;
+    // Raftan kalkan ya da başka bölüme geçen kitabın kartı açık kalmaz.
+    BookStatus? statusIn(Bookcase w) =>
+        _booksOf(w).where((b) => b.id == _selectedId).firstOrNull?.status;
+    final status = statusIn(widget);
+    if (status == null || status != statusIn(old)) _selectedId = null;
   }
 
   @override
@@ -158,11 +185,8 @@ class _BookcaseState extends State<Bookcase> {
                   ShelfMetrics.rowHeight)
               .ceil(),
         );
-        final rows = _rows = layoutShelves(
-          widget.books,
-          innerWidth: innerWidth,
-          minRows: minRows,
-        );
+        _layOut(innerWidth, minRows);
+        final rows = _rows;
         final caseHeight =
             _crown + rows.length * ShelfMetrics.rowHeight + _plinth;
 
@@ -199,7 +223,14 @@ class _BookcaseState extends State<Bookcase> {
                       height: ShelfMetrics.rowHeight,
                       child: RepaintBoundary(child: _buildRow(row, i)),
                     ),
-                  if (widget.books.isEmpty)
+                  for (final MapEntry(key: row, value: label)
+                      in _plates.entries)
+                    Positioned(
+                      left: innerLeft + 14,
+                      top: _rowTop(row) + ShelfMetrics.lipTop - 2,
+                      child: _Plate(label),
+                    ),
+                  if (_books.isEmpty)
                     Positioned(
                       left: innerLeft + 20,
                       width: innerWidth - 40,
@@ -217,6 +248,35 @@ class _BookcaseState extends State<Bookcase> {
         );
       },
     );
+  }
+
+  void _layOut(double innerWidth, int minRows) {
+    if (widget.sections.isEmpty) {
+      _plates = const {};
+      _rows = layoutShelves(
+        widget.books,
+        innerWidth: innerWidth,
+        minRows: minRows,
+      );
+      return;
+    }
+    final rows = <ShelfRow>[];
+    final plates = <int, String>{};
+    for (final s in widget.sections) {
+      plates[rows.length] = '${s.label} (${s.books.length})';
+      rows.addAll(
+        layoutShelves(
+          s.books,
+          innerWidth: innerWidth,
+          firstRow: rows.length,
+          minRows: s == widget.sections.last
+              ? math.max(1, minRows - rows.length)
+              : 1,
+        ),
+      );
+    }
+    _rows = rows;
+    _plates = plates;
   }
 
   Widget _buildRow(ShelfRow row, int index) {
@@ -759,6 +819,50 @@ class _BookCard extends StatelessWidget {
               ],
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Rafın ön kenarındaki pirinç çerçeveli bölüm etiketi.
+class _Plate extends StatelessWidget {
+  const _Plate(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Semantics(
+        header: true,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 2),
+          decoration: BoxDecoration(
+            color: AppColors.paper,
+            borderRadius: BorderRadius.circular(4),
+            border: Border.all(color: const Color(0xFFB08D57), width: 2),
+            boxShadow: [
+              BoxShadow(
+                color: Wood.shadow.withValues(alpha: 0.45),
+                blurRadius: 3,
+                offset: const Offset(0, 1.5),
+              ),
+            ],
+          ),
+          child: Text(
+            label,
+            // Etiket fiziksel bir plaka; rafın kenarından taşmasın.
+            textScaler: MediaQuery.textScalerOf(context)
+                .clamp(maxScaleFactor: 1.3),
+            style: const TextStyle(
+              fontFamily: AppFonts.serif,
+              fontWeight: FontWeight.w700,
+              fontSize: 13,
+              height: 1.25,
+              color: AppColors.espresso,
+            ),
+          ),
         ),
       ),
     );

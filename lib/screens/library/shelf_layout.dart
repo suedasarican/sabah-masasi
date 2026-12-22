@@ -117,13 +117,14 @@ class ShelfRow {
 /// dolunca yeni rafa geçer; en az [minRows] raf her zaman görünür.
 ///
 /// Dizilim yalnızca sıraya bağlıdır: sona eklenen kitap, önceki kitapların
-/// yerini değiştirmez.
+/// yerini değiştirmez. [firstRow], kitaplığın kaçıncı rafından başlandığıdır.
 List<ShelfRow> layoutShelves(
   List<Book> books, {
   required double innerWidth,
   int minRows = 3,
+  int firstRow = 0,
 }) {
-  final rows = <ShelfRow>[ShelfRow(_baysFor(0, innerWidth))];
+  final rows = <ShelfRow>[ShelfRow(_baysFor(firstRow, innerWidth))];
   var bayIndex = 0;
 
   for (final book in books) {
@@ -140,18 +141,18 @@ List<ShelfRow> layoutShelves(
       }
       bayIndex++;
       if (bayIndex == rows.last.bays.length) {
-        rows.add(ShelfRow(_baysFor(rows.length, innerWidth)));
+        rows.add(ShelfRow(_baysFor(firstRow + rows.length, innerWidth)));
         bayIndex = 0;
       }
     }
   }
   while (rows.length < minRows) {
-    rows.add(ShelfRow(_baysFor(rows.length, innerWidth)));
+    rows.add(ShelfRow(_baysFor(firstRow + rows.length, innerWidth)));
   }
 
   for (final (i, row) in rows.indexed) {
     row.bays.forEach(_leanLast);
-    _decorate(row, i);
+    _decorate(row, firstRow + i);
   }
   return rows;
 }

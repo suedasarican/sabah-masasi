@@ -1,3 +1,5 @@
+import '../core/text_utils.dart';
+
 enum BookStatus {
   toRead('Okunacak'),
   reading('Okunuyor'),
@@ -112,3 +114,32 @@ class BookSearchResult {
   final String? isbn;
   final String? publishedDate;
 }
+
+/// [books] içinde aynı kitabı bulur: ISBN'i ya da adı ve yazarı aynı olan.
+/// Yazarlardan biri bilinmiyorsa yalnızca ada bakılır.
+Book? findSameBook(
+  Iterable<Book> books, {
+  String? isbn,
+  required String title,
+  List<String> authors = const [],
+}) {
+  final wantedTitle = _foldTitle(title);
+  final wantedAuthors = authors.map(_foldAuthor).toSet();
+  for (final b in books) {
+    if (isbn != null && b.isbn == isbn) return b;
+    if (_foldTitle(b.title) != wantedTitle) continue;
+    if (wantedAuthors.isEmpty ||
+        b.authors.isEmpty ||
+        b.authors.map(_foldAuthor).any(wantedAuthors.contains)) {
+      return b;
+    }
+  }
+  return null;
+}
+
+String _foldTitle(String s) =>
+    foldTurkish(s).trim().replaceAll(RegExp(r'\s+'), ' ');
+
+/// "J.R.R. Tolkien" ile "J. R. R. Tolkien" aynı yazardır.
+String _foldAuthor(String s) =>
+    foldTurkish(s).replaceAll(RegExp(r'[\s.,\-]+'), '');
