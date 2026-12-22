@@ -53,7 +53,8 @@ service cloud.firestore {
 
       // Kimse başkasının üyeliğine ya da adına dokunamaz; davet kodu değişmez.
       allow update: if signedIn()
-        && (changesBook() || changesOwnAvatar() || joinsSelf() || leavesSelf());
+        && (changesBook() || changesOwnAvatar() || startsNextRound()
+          || joinsSelf() || leavesSelf());
 
       function changedKeys() {
         return request.resource.data.diff(resource.data).affectedKeys();
@@ -68,6 +69,14 @@ service cloud.firestore {
       function changesBook() {
         return request.auth.uid in resource.data.memberIds
           && changedKeys().hasOnly(['book']);
+      }
+
+      // Ortak bulmaca: tur yalnızca bir sonrakine geçer.
+      function startsNextRound() {
+        return request.auth.uid in resource.data.memberIds
+          && changedKeys().hasOnly(['gameRound'])
+          && request.resource.data.gameRound is int
+          && request.resource.data.gameRound == resource.data.get('gameRound', 1) + 1;
       }
 
       // avatars haritasında yalnızca kendi avatarı değişmiş.
@@ -152,6 +161,23 @@ service cloud.firestore {
           && request.resource.data.text is string
           && request.resource.data.text.size() > 0
           && request.resource.data.text.size() <= 1000;
+        allow delete: if (isMemberOf(gid) && resource.data.uid == request.auth.uid)
+          || isLastMember(gid);
+      }
+
+      // Ortak bulmacada bulunan kelimeler: belge kimliği "tur_kelime". İlk
+      // bulan yazar, sonradan değiştirilemez; yalnızca oynanan tura yazılır.
+      match /finds/{findId} {
+        allow read: if isMemberOf(gid);
+        allow create: if isMemberOf(gid)
+          && request.resource.data.keys().hasOnly(['uid', 'round', 'word'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.round is int
+          && request.resource.data.round == get(groupPath(gid)).data.get('gameRound', 1)
+          && request.resource.data.word is int
+          && request.resource.data.word >= 0
+          && request.resource.data.word < 12
+          && findId == string(request.resource.data.round) + '_' + string(request.resource.data.word);
         allow delete: if (isMemberOf(gid) && resource.data.uid == request.auth.uid)
           || isLastMember(gid);
       }

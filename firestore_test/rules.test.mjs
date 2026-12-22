@@ -75,6 +75,15 @@ await check('kendi avatarını seçer', async () => { await assertSucceeds(updat
 await check('başkasının avatarını değiştiremez', () => assertFails(updateDoc(doc(can, 'groups/g1'), { 'avatars.elif': '1.1.1' })));
 await check('bozuk avatar kodu reddedilir', () => assertFails(updateDoc(doc(can, 'groups/g1'), { 'avatars.can': 'merhaba' })));
 await check('üye olmayan avatar yazamaz', () => assertFails(updateDoc(doc(mert, 'groups/g1'), { 'avatars.mert': '1.1.1' })));
+const find = (uid, round, word) => ({ uid, round, word });
+await check('bulduğu kelimeyi yazar', () => assertSucceeds(setDoc(doc(can, 'groups/g1/finds/1_0'), find('can', 1, 0))));
+await check('bulunmuş kelime el değiştirmez', () => assertFails(setDoc(doc(elif, 'groups/g1/finds/1_0'), find('elif', 1, 0))));
+await check('başkası adına kelime yazılamaz', () => assertFails(setDoc(doc(can, 'groups/g1/finds/1_1'), find('elif', 1, 1))));
+await check('kimliği uymayan ya da olmayan kelime reddedilir', async () => { await assertFails(setDoc(doc(can, 'groups/g1/finds/1_2'), find('can', 1, 3))); await assertFails(setDoc(doc(can, 'groups/g1/finds/1_12'), find('can', 1, 12))); });
+await check('oynanmayan tura yazılamaz', () => assertFails(setDoc(doc(can, 'groups/g1/finds/2_0'), find('can', 2, 0))));
+await check('üye olmayan oyunu göremez, oynayamaz', async () => { await assertFails(getDocs(collection(mert, 'groups/g1/finds'))); await assertFails(setDoc(doc(mert, 'groups/g1/finds/1_4'), find('mert', 1, 4))); });
+await check('tur atlanamaz', () => assertFails(updateDoc(doc(can, 'groups/g1'), { gameRound: 3 })));
+await check('sonraki tura geçilir ve oynanır', async () => { await assertSucceeds(updateDoc(doc(can, 'groups/g1'), { gameRound: 2 })); await assertSucceeds(setDoc(doc(elif, 'groups/g1/finds/2_0'), find('elif', 2, 0))); });
 await check('üye başkasını gruptan çıkaramaz', () => assertFails(updateDoc(doc(can, 'groups/g1'), { memberIds: arrayRemove('elif'), 'members.elif': deleteField() })));
 await check('üye sahipliği alamaz', () => assertFails(updateDoc(doc(can, 'groups/g1'), { ownerId: 'can' })));
 await check('üye başkasının adını değiştiremez', () => assertFails(updateDoc(doc(can, 'groups/g1'), { 'members.elif': 'X' })));

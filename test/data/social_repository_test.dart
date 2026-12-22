@@ -159,6 +159,27 @@ void main() {
     );
   });
 
+  test('ortak bulmaca: ilk bulan kalır, yeni tur boş başlar', () async {
+    final g = await elif.createGroup('Oyun');
+    await can.joinGroup(g.code);
+    expect(g.gameRound, 1);
+    await can.claimWord(g.id, round: 1, word: 3);
+    await elif.claimWord(g.id, round: 1, word: 3);
+    await elif.claimWord(g.id, round: 1, word: 0);
+    expect(await can.watchFoundWords(g.id, 1).first, {3: 'u2', 0: 'u1'});
+
+    // İkisi birden basarsa tur atlanmaz.
+    await can.startNextRound(g.id, 1);
+    await elif.startNextRound(g.id, 1);
+    expect((await can.watchGroup(g.id).first)!.gameRound, 2);
+    expect(await can.watchFoundWords(g.id, 2).first, isEmpty);
+
+    await can.leaveAllGroups();
+    expect(await elif.watchFoundWords(g.id, 1).first, {0: 'u1'});
+    await elif.leaveGroup(g.id);
+    expect((await db.collection('groups/${g.id}/finds').get()).docs, isEmpty);
+  });
+
   test('avatar tüm gruplara ve sonradan girilenlere taşınır', () async {
     final a = await elif.createGroup('A');
     await can.joinGroup(a.code);

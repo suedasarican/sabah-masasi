@@ -13,9 +13,11 @@ import '../../widgets/member_avatar.dart';
 import 'avatar_picker.dart';
 import 'breakfast_table.dart';
 import 'group_chat_tab.dart';
+import 'group_game_tab.dart';
 import 'groups_screen.dart' show TextPromptDialog;
 
-/// Bir grubun sayfası: bugünün masası (skorlar), kitap kulübü ve sohbet.
+/// Bir grubun sayfası: bugünün masası (skorlar), ortak bulmaca, kitap
+/// kulübü ve sohbet.
 class GroupDetailScreen extends StatelessWidget {
   const GroupDetailScreen({super.key, required this.groupId});
 
@@ -41,7 +43,7 @@ class GroupDetailScreen extends StatelessWidget {
           );
         }
         return DefaultTabController(
-          length: 3,
+          length: 4,
           child: Scaffold(
             appBar: AppBar(
               title: Text(group.name),
@@ -75,8 +77,9 @@ class GroupDetailScreen extends StatelessWidget {
               bottom: const TabBar(
                 labelPadding: EdgeInsets.symmetric(horizontal: 4),
                 tabs: [
-                  Tab(text: 'Bugünün masası'),
-                  Tab(text: 'Kitap kulübü'),
+                  Tab(text: 'Masa'),
+                  Tab(text: 'Oyun'),
+                  Tab(text: 'Kitap'),
                   Tab(text: 'Sohbet'),
                 ],
               ),
@@ -84,6 +87,7 @@ class GroupDetailScreen extends StatelessWidget {
             body: TabBarView(
               children: [
                 _TodayTab(group: group),
+                GroupGameTab(group: group),
                 _ClubTab(group: group),
                 GroupChatTab(group: group),
               ],

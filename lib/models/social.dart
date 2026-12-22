@@ -39,6 +39,7 @@ class Group {
     required this.ownerId,
     required this.members,
     this.avatars = const {},
+    this.gameRound = 1,
     this.book,
   });
 
@@ -54,6 +55,9 @@ class Group {
 
   /// uid → seçilen avatarın kodu. Seçmeyenler burada yer almaz.
   final Map<String, String> avatars;
+
+  /// Ortak bulmacanın kaçıncı turu oynanıyor.
+  final int gameRound;
   final ClubBook? book;
 
   factory Group.fromMap(String id, Map<String, dynamic> m) => Group(
@@ -66,6 +70,7 @@ class Group {
       for (final e in (m['avatars'] as Map? ?? const {}).entries)
         if (e.value is String) e.key as String: e.value as String,
     },
+    gameRound: (m['gameRound'] as num?)?.toInt() ?? 1,
     book: ClubBook.fromMap(m['book']),
   );
 

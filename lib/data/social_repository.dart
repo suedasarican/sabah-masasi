@@ -22,7 +22,8 @@ abstract interface class SocialRepository {
   Future<Group> joinGroup(String code);
 
   /// Gruptan ayrılır; kullanıcının skorları ve okuma ilerlemesi silinir.
-  /// [removeContent] true ise notları ve mesajları da silinir (hesap silmede).
+  /// [removeContent] true ise notları, mesajları ve bulduğu kelimeler de
+  /// silinir (hesap silmede).
   Future<void> leaveGroup(String groupId, {bool removeContent = false});
 
   /// Hesap silinirken: tüm gruplardan ayrılır ve kullanıcının grup verisini
@@ -49,6 +50,20 @@ abstract interface class SocialRepository {
   Future<void> sendMessage(String groupId, String text);
   Future<void> deleteMessage(String groupId, String messageId);
 
+  /// Ortak bulmacada kelimeyi kullanıcının adına işaretler. Başkası daha
+  /// önce bulduysa onunki kalır.
+  Future<void> claimWord(
+    String groupId, {
+    required int round,
+    required int word,
+  });
+
+  /// Turda bulunan kelimeler: kelime sırası → bulanın uid'i.
+  Stream<Map<int, String>> watchFoundWords(String groupId, int round);
+
+  /// Biten turdan sonra yeni bulmacaya geçer.
+  Future<void> startNextRound(String groupId, int finishedRound);
+
   /// Son 100 mesaj, en yenisi başta.
   Stream<List<ChatMessage>> watchMessages(String groupId);
 }
@@ -57,11 +72,12 @@ abstract interface class SocialRepository {
 ///
 /// Şema:
 /// - `groups/{id}`: name, code, ownerId, memberIds[], members{uid: ad},
-///   avatars{uid: kod}, book
+///   avatars{uid: kod}, gameRound, book
 /// - `groups/{id}/scores/{gün_uid}`: DailyScore
 /// - `groups/{id}/progress/{uid}`: name, page
 /// - `groups/{id}/notes/{otomatik}`: uid, name, text, page, createdAt
 /// - `groups/{id}/messages/{otomatik}`: uid, name, text, createdAt (sunucu saati)
+/// - `groups/{id}/finds/{tur_kelime}`: uid, round, word
 /// - `invites/{kod}`: groupId (gruba üye olmayan biri kodla grubu bulabilsin
 ///   diye; grubun kendisini okuyamaz)
 class FirestoreSocialRepository implements SocialRepository {
@@ -161,7 +177,13 @@ class FirestoreSocialRepository implements SocialRepository {
     if (memberIds.length <= 1) {
       // Son üye çıkınca grup tüm alt koleksiyonları ve davet koduyla silinir
       // (Firestore bir belgeyi silince alt koleksiyonlarını silmez).
-      for (final sub in const ['scores', 'progress', 'notes', 'messages']) {
+      for (final sub in const [
+        'scores',
+        'progress',
+        'notes',
+        'messages',
+        'finds',
+      ]) {
         await _deleteAll(ref.collection(sub));
       }
       await _db.collection('invites').doc(data['code'] as String).delete();
@@ -172,7 +194,7 @@ class FirestoreSocialRepository implements SocialRepository {
     await _deleteAll(ref.collection('scores').where('uid', isEqualTo: _me.id));
     await ref.collection('progress').doc(_me.id).delete();
     if (removeContent) {
-      for (final sub in const ['notes', 'messages']) {
+      for (final sub in const ['notes', 'messages', 'finds']) {
         await _deleteAll(ref.collection(sub).where('uid', isEqualTo: _me.id));
       }
     }
@@ -344,4 +366,37 @@ class FirestoreSocialRepository implements SocialRepository {
       .map(
         (q) => q.docs.map((d) => ChatMessage.fromMap(d.id, d.data())).toList(),
       );
+
+  CollectionReference<Map<String, dynamic>> _finds(String groupId) =>
+      _groups.doc(groupId).collection('finds');
+
+  @override
+  Future<void> claimWord(
+    String groupId, {
+    required int round,
+    required int word,
+  }) {
+    final ref = _finds(groupId).doc('${round}_$word');
+    return _db.runTransaction((tx) async {
+      if ((await tx.get(ref)).exists) return;
+      tx.set(ref, {'uid': _me.id, 'round': round, 'word': word});
+    });
+  }
+
+  @override
+  Stream<Map<int, String>> watchFoundWords(String groupId, int round) =>
+      _finds(groupId)
+          .where('round', isEqualTo: round)
+          .snapshots()
+          .map(
+            (q) => {
+              for (final d in q.docs)
+                (d.data()['word'] as num).toInt(): d.data()['uid'] as String,
+            },
+          );
+
+  // Artırmak yerine sayıyı yazar: iki kişi aynı anda basarsa tur atlanmaz.
+  @override
+  Future<void> startNextRound(String groupId, int finishedRound) =>
+      _groups.doc(groupId).update({'gameRound': finishedRound + 1});
 }
