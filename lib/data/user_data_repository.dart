@@ -1,6 +1,7 @@
 import '../models/book.dart';
 import '../models/daily_plan.dart';
 import '../models/journal_entry.dart';
+import '../models/quote.dart';
 import '../models/session.dart';
 import 'local_store.dart';
 
@@ -18,6 +19,13 @@ abstract interface class UserDataRepository {
 
   Future<List<SessionRecord>> loadSessions();
   Future<void> saveSessions(List<SessionRecord> sessions);
+
+  Future<List<Quote>> loadQuotes();
+  Future<void> saveQuotes(List<Quote> quotes);
+
+  /// Kahve köşesinde seçilen fincanın adı (yoksa null).
+  Future<String?> loadCup();
+  Future<void> saveCup(String cup);
 }
 
 /// Verileri kullanıcı kimliğine göre ayrılmış anahtarlarla cihazda saklar.
@@ -67,4 +75,20 @@ class LocalUserDataRepository implements UserDataRepository {
     _key('sessions'),
     sessions.map((s) => s.toJson()).toList(),
   );
+
+  @override
+  Future<List<Quote>> loadQuotes() async =>
+      _store.readList(_key('quotes')).map(Quote.fromJson).toList();
+
+  @override
+  Future<void> saveQuotes(List<Quote> quotes) => _store.writeJson(
+    _key('quotes'),
+    quotes.map((q) => q.toJson()).toList(),
+  );
+
+  @override
+  Future<String?> loadCup() async => _store.readString(_key('cup'));
+
+  @override
+  Future<void> saveCup(String cup) => _store.writeString(_key('cup'), cup);
 }

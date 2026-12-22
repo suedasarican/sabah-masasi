@@ -17,6 +17,7 @@ import 'screens/home/home_shell.dart';
 import 'state/auth_provider.dart';
 import 'state/journal_provider.dart';
 import 'state/library_provider.dart';
+import 'state/quote_provider.dart';
 import 'state/reminder_provider.dart';
 import 'state/routine_provider.dart';
 
@@ -129,6 +130,7 @@ class _UserScope extends StatelessWidget {
         ),
         ChangeNotifierProvider(create: (_) => LibraryProvider(repo)..load()),
         ChangeNotifierProvider(create: (_) => JournalProvider(repo)..load()),
+        ChangeNotifierProvider(create: (_) => QuoteProvider(repo)..load()),
       ],
       child: child,
     );
