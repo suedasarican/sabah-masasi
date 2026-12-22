@@ -7,10 +7,12 @@ import 'data/book_search_service.dart';
 import 'data/local_store.dart';
 import 'data/user_data_repository.dart';
 import 'screens/auth/login_screen.dart';
+import 'services/reminder_scheduler.dart';
 import 'screens/home/home_shell.dart';
 import 'state/auth_provider.dart';
 import 'state/journal_provider.dart';
 import 'state/library_provider.dart';
+import 'state/reminder_provider.dart';
 import 'state/routine_provider.dart';
 
 class SabahMasasiApp extends StatelessWidget {
@@ -18,10 +20,14 @@ class SabahMasasiApp extends StatelessWidget {
     super.key,
     required this.store,
     this.bookSearchService,
+    this.reminderScheduler,
   });
 
   final LocalStore store;
   final BookSearchService? bookSearchService;
+
+  /// Verilmezse web'de bildirimsiz, mobilde gerçek zamanlayıcı kullanılır.
+  final ReminderScheduler? reminderScheduler;
 
   @override
   Widget build(BuildContext context) {
@@ -30,6 +36,12 @@ class SabahMasasiApp extends StatelessWidget {
         Provider<LocalStore>.value(value: store),
         Provider<BookSearchService>(
           create: (_) => bookSearchService ?? BookSearchService(),
+        ),
+        ChangeNotifierProvider<ReminderProvider>(
+          create: (_) => ReminderProvider(
+            store,
+            reminderScheduler ?? LocalReminderScheduler.forPlatform(),
+          ),
         ),
         ChangeNotifierProvider<AuthProvider>(
           create: (_) => AuthProvider(LocalAuthRepository(store))..restore(),

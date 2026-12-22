@@ -7,6 +7,7 @@ import '../../core/theme.dart';
 import '../../models/book.dart';
 import '../../models/journal_entry.dart';
 import '../../state/auth_provider.dart';
+import '../../state/reminder_provider.dart';
 import '../../state/library_provider.dart';
 import '../../state/routine_provider.dart';
 import '../../widgets/common.dart';
@@ -141,6 +142,8 @@ class ProfileScreen extends StatelessWidget {
               ],
             ),
           ),
+          const SizedBox(height: 16),
+          const _ReminderCard(),
           const SizedBox(height: 24),
           OutlinedButton.icon(
             key: const Key('sign-out'),
@@ -310,6 +313,104 @@ class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
           child: const Text('Kalıcı olarak sil'),
         ),
       ],
+    );
+  }
+}
+
+/// Sabah hatırlatıcısı: aç/kapa ve saat seçimi.
+class _ReminderCard extends StatelessWidget {
+  const _ReminderCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final reminder = context.watch<ReminderProvider>();
+    // ListTile mürekkep efekti için Material üzerinde çizilir.
+    return Material(
+      color: AppColors.paper,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: AppColors.foam),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.alarm, color: AppColors.coffee),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Text(
+                    'Sabah hatırlatıcısı',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+                Switch(
+                  key: const Key('reminder-switch'),
+                  value: reminder.enabled,
+                  onChanged: reminder.isSupported
+                      ? (v) => context.read<ReminderProvider>().setEnabled(v)
+                      : null,
+                ),
+              ],
+            ),
+            if (!reminder.isSupported)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 8, right: 8),
+                child: Text(
+                  'Bildirimler telefon uygulamasında çalışır; tarayıcıda kapalı.',
+                  style: TextStyle(color: AppColors.muted, fontSize: 13),
+                ),
+              )
+            else ...[
+              ListTile(
+                key: const Key('reminder-time'),
+                contentPadding: const EdgeInsets.only(left: 36, right: 8),
+                dense: true,
+                title: const Text('Her gün'),
+                trailing: Text(
+                  reminder.timeLabel,
+                  style: const TextStyle(
+                    fontFamily: AppFonts.serif,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.espresso,
+                  ),
+                ),
+                onTap: () async {
+                  final picked = await showTimePicker(
+                    context: context,
+                    initialTime: TimeOfDay(
+                      hour: reminder.hour,
+                      minute: reminder.minute,
+                    ),
+                    helpText: 'Hatırlatma saati',
+                  );
+                  if (picked != null && context.mounted) {
+                    await context.read<ReminderProvider>().setTime(
+                      picked.hour,
+                      picked.minute,
+                    );
+                  }
+                },
+              ),
+              if (reminder.error != null)
+                Padding(
+                  padding: const EdgeInsets.only(left: 36, bottom: 8, right: 8),
+                  child: Text(
+                    reminder.error!,
+                    style: const TextStyle(
+                      color: AppColors.error,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

@@ -16,7 +16,9 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
-          body: SingleChildScrollView(child: SeatingGame(puzzle: puzzle, onSolved: solved.add)),
+          body: SingleChildScrollView(
+            child: SeatingGame(puzzle: puzzle, onSolved: solved.add),
+          ),
         ),
       ),
     );
@@ -39,22 +41,28 @@ void main() {
     expect(find.text('Herkes yerini buldu, afiyet olsun! ☕'), findsOneWidget);
   });
 
-  testWidgets('yanlış yerleşimde uyarı çıkar, dolu sandalyeye dokunmak kaldırır', (tester) async {
-    final solved = await pump(tester);
-    // Herkesi bir kaydırarak yanlış oturt.
-    for (var g = 0; g < puzzle.size; g++) {
-      await seat(tester, g, (puzzle.solution[g] + 1) % puzzle.size);
-    }
-    expect(solved, isEmpty);
-    expect(find.textContaining('bir yerde yanlışlık var'), findsOneWidget);
-    expect(find.byIcon(Icons.close), findsWidgets);
+  testWidgets(
+    'yanlış yerleşimde uyarı çıkar, dolu sandalyeye dokunmak kaldırır',
+    (tester) async {
+      final solved = await pump(tester);
+      // Herkesi bir kaydırarak yanlış oturt.
+      for (var g = 0; g < puzzle.size; g++) {
+        await seat(tester, g, (puzzle.solution[g] + 1) % puzzle.size);
+      }
+      expect(solved, isEmpty);
+      expect(find.textContaining('bir yerde yanlışlık var'), findsOneWidget);
+      expect(find.byIcon(Icons.close), findsWidgets);
 
-    // Seçili misafir yokken dolu sandalyeye dokun: kalkar.
-    final seatFinder = find.byKey(const Key('seat-0'));
-    final before = find.descendant(of: seatFinder, matching: find.text('—'));
-    expect(before, findsNothing);
-    await tester.tap(seatFinder);
-    await tester.pump();
-    expect(find.descendant(of: seatFinder, matching: find.text('—')), findsOneWidget);
-  });
+      // Seçili misafir yokken dolu sandalyeye dokun: kalkar.
+      final seatFinder = find.byKey(const Key('seat-0'));
+      final before = find.descendant(of: seatFinder, matching: find.text('—'));
+      expect(before, findsNothing);
+      await tester.tap(seatFinder);
+      await tester.pump();
+      expect(
+        find.descendant(of: seatFinder, matching: find.text('—')),
+        findsOneWidget,
+      );
+    },
+  );
 }

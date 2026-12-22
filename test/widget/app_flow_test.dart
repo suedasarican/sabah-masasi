@@ -3,6 +3,7 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:sabah_masasi/app.dart';
+import 'package:sabah_masasi/services/reminder_scheduler.dart';
 import 'package:sabah_masasi/data/local_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -29,7 +30,12 @@ void main() {
 
     SharedPreferences.setMockInitialValues({});
     final store = await LocalStore.open();
-    await tester.pumpWidget(SabahMasasiApp(store: store));
+    await tester.pumpWidget(
+      SabahMasasiApp(
+        store: store,
+        reminderScheduler: const NoopReminderScheduler(),
+      ),
+    );
     await tester.pumpAndSettle();
 
     // Giriş ekranı → kayıt.
@@ -167,7 +173,12 @@ void main() {
   testWidgets('yanlış şifreyle giriş hata gösterir', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final store = await LocalStore.open();
-    await tester.pumpWidget(SabahMasasiApp(store: store));
+    await tester.pumpWidget(
+      SabahMasasiApp(
+        store: store,
+        reminderScheduler: const NoopReminderScheduler(),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.enterText(
@@ -189,7 +200,12 @@ void main() {
 
       SharedPreferences.setMockInitialValues({});
       final store = await LocalStore.open();
-      await tester.pumpWidget(SabahMasasiApp(store: store));
+      await tester.pumpWidget(
+        SabahMasasiApp(
+          store: store,
+          reminderScheduler: const NoopReminderScheduler(),
+        ),
+      );
       await tester.pumpAndSettle();
 
       await tester.tap(find.text('Hesabın yok mu? Kayıt ol'));
@@ -241,7 +257,12 @@ void main() {
 
     SharedPreferences.setMockInitialValues({});
     final store = await LocalStore.open();
-    await tester.pumpWidget(SabahMasasiApp(store: store));
+    await tester.pumpWidget(
+      SabahMasasiApp(
+        store: store,
+        reminderScheduler: const NoopReminderScheduler(),
+      ),
+    );
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Hesabın yok mu? Kayıt ol'));
@@ -306,7 +327,12 @@ void main() {
 
       SharedPreferences.setMockInitialValues({});
       final store = await LocalStore.open();
-      await tester.pumpWidget(SabahMasasiApp(store: store));
+      await tester.pumpWidget(
+        SabahMasasiApp(
+          store: store,
+          reminderScheduler: const NoopReminderScheduler(),
+        ),
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Hesabın yok mu? Kayıt ol'));
       await tester.pumpAndSettle();
