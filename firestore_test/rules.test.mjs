@@ -51,8 +51,15 @@ await check('üye olmayan skorları okuyamaz', () => assertFails(getDocs(collect
 await check('üye skorları okur', () => assertSucceeds(getDocs(query(collection(elif, 'groups/g1/scores'), where('day', '==', '2026-12-22')))));
 await check('kendi sayfasını yazar', () => assertSucceeds(setDoc(doc(can, 'groups/g1/progress/can'), { name: 'Can', page: 40 })));
 await check('başkasının sayfasını yazamaz', () => assertFails(setDoc(doc(can, 'groups/g1/progress/elif'), { name: 'Elif', page: 1 })));
-await check('yeni kitapta ilerleme silinebilir', () => assertSucceeds(deleteDoc(doc(elif, 'groups/g1/progress/can'))));
-await check('not yazar', () => assertSucceeds(addDoc(collection(can, 'groups/g1/notes'), { uid: 'can', name: 'Can', text: 'Güzel', page: 10, createdAt: 'x' })));
+await check('her kitapta kaldığı sayfayı yazar', async () => { await assertSucceeds(setDoc(doc(can, 'groups/g1/progress/can'), { name: 'Can', pages: { b1: 12 } }, { merge: true })); await assertSucceeds(setDoc(doc(elif, 'groups/g1/progress/elif'), { name: 'elif', pages: { b1: 3 } }, { merge: true })); });
+await check('başkasının ilerlemesini silemez', () => assertFails(deleteDoc(doc(elif, 'groups/g1/progress/can'))));
+const book = (extra = {}) => ({ title: 'Kürk Mantolu Madonna', authors: ['Sabahattin Ali'], pageCount: 160, thumbnailUrl: null, isbn: null, status: 'reading', addedAt: 'x', finishedAt: null, ...extra });
+await check('üye rafa kitap koyar, herkes görür', async () => { await assertSucceeds(setDoc(doc(can, 'groups/g1/books/b1'), book())); await assertSucceeds(getDocs(collection(elif, 'groups/g1/books'))); });
+await check('raftaki kitap ve grup özeti birlikte yazılır', async () => { const b = writeBatch(elif); b.set(doc(elif, 'groups/g1/books/b2'), book({ title: 'İnce Memed', thumbnailUrl: 'https://covers.example/1.jpg' })); b.update(doc(elif, 'groups/g1'), { book: { id: 'b2', title: 'İnce Memed', author: '', pageCount: 160 } }); await assertSucceeds(b.commit()); });
+await check('üye kitabı bitirir ve kaldırır', async () => { await assertSucceeds(setDoc(doc(elif, 'groups/g1/books/b1'), book({ status: 'finished', finishedAt: 'x' }))); await assertSucceeds(deleteDoc(doc(elif, 'groups/g1/books/b1'))); });
+await check('üye olmayan rafı göremez, değiştiremez', async () => { await assertFails(getDocs(collection(mert, 'groups/g1/books'))); await assertFails(setDoc(doc(mert, 'groups/g1/books/b3'), book())); await assertFails(deleteDoc(doc(mert, 'groups/g1/books/b2'))); });
+await check('bozuk kitap reddedilir', async () => { for (const x of [{ title: '' }, { status: 'kayıp' }, { pageCount: -1 }, { thumbnailUrl: 'http://x' }, { fazla: 1 }]) await assertFails(setDoc(doc(can, 'groups/g1/books/b4'), book(x))); });
+await check('not yazar', () => assertSucceeds(addDoc(collection(can, 'groups/g1/notes'), { uid: 'can', name: 'Can', text: 'Güzel', page: 10, bookId: 'b2', createdAt: 'x' })));
 await check('başkası adına not yazamaz', () => assertFails(addDoc(collection(can, 'groups/g1/notes'), { uid: 'elif', name: 'Elif', text: 'x', page: 1, createdAt: 'x' })));
 await check('üye olmayan not yazamaz', () => assertFails(addDoc(collection(mert, 'groups/g1/notes'), { uid: 'mert', name: 'Mert', text: 'x', page: 1, createdAt: 'x' })));
 await check('başkasının skorunu silemez', () => assertFails(deleteDoc(doc(elif, 'groups/g1/scores/2026-12-22_can'))));
