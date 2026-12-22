@@ -145,9 +145,17 @@ flutter run
 flutter run --dart-define=GOOGLE_BOOKS_API_KEY=ANAHTARINIZ
 ```
 
-### Firebase'i bağlama (Gruplar için)
+### Firebase (Gruplar için)
 
-Firebase olmadan uygulama yerel modda çalışır. Grupları açmak için:
+Uygulama `sabah-masasi` Firebase projesine bağlıdır (Authentication: E-posta/Şifre, Cloud Firestore: `eur3`). Firebase'e ulaşılamazsa uygulama çökmeden yerel modda açılır.
+
+Gerçek projeye karşı uçtan uca deneme (iki geçici hesap açar, grup/skor/kitap kulübü işlemlerini ve kuralların engellediklerini sınar, sonra her şeyi siler):
+
+```bash
+cd firestore_test && npm install && npm run live
+```
+
+Başka bir Firebase projesine geçmek için:
 
 1. [Firebase konsolunda](https://console.firebase.google.com) proje oluşturun; **Authentication → E-posta/Şifre**'yi açın, **Firestore Database** oluşturun.
 2. Proje ayarlarından bir **Web** ve bir **Android** uygulaması ekleyin (paket adı `com.sabahmasasi.sabah_masasi`).
