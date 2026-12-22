@@ -8,6 +8,7 @@ import 'package:sabah_masasi/core/date_utils.dart';
 import 'package:sabah_masasi/data/firebase_auth_repository.dart';
 import 'package:sabah_masasi/data/local_store.dart';
 import 'package:sabah_masasi/data/social_repository.dart';
+import 'package:sabah_masasi/games/crossword/group_crossword.dart';
 import 'package:sabah_masasi/models/app_user.dart';
 import 'package:sabah_masasi/models/session.dart';
 import 'package:sabah_masasi/models/social.dart';
@@ -111,6 +112,25 @@ void main() {
     expect(find.textContaining('İlk sen ol'), findsOneWidget);
     expect(find.textContaining('Henüz masaya oturmayanlar'), findsOneWidget);
 
+    // Kimse seansını bitirmedi: iki sandalye de boş.
+    expect(find.byKey(const Key('empty-can')), findsOneWidget);
+    expect(find.text('0 / 2 masada'), findsOneWidget);
+
+    // Avatar seç: kaydedilir ve düğmede görünür.
+    await tester.tap(find.byKey(const Key('avatar-change')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('avatar-animal-2')));
+    await tester.pump();
+    await tester.ensureVisible(find.byKey(const Key('avatar-charm-1')));
+    await tester.tap(find.byKey(const Key('avatar-charm-1')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('avatar-save')));
+    await tester.pumpAndSettle();
+    final doc = await db.collection('groups').doc(group.id).get();
+    final saved = Map<String, String>.from(doc.data()!['avatars'] as Map);
+    expect(saved.values.single, matches(RegExp(r'^2\.\d\.1$')));
+    expect(find.text('🎀'), findsOneWidget);
+
     // Can'ın bugünkü sonucu ve Elif'in seansı.
     final routine = Provider.of<RoutineProvider>(
       tester.element(find.byType(TodayScreen, skipOffstage: false)),
@@ -127,6 +147,9 @@ void main() {
         minutes: 0,
       ),
     );
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('seated-can')), findsOneWidget);
+    expect(find.text('1 / 2 masada'), findsOneWidget);
     final now = routine.now;
     await routine.recordSession(
       SessionRecord(
@@ -148,10 +171,11 @@ void main() {
     expect(find.textContaining('Sudoku 08:20 · <1 dk'), findsOneWidget);
     expect(find.textContaining('2 bulmaca · Sudoku 04:20'), findsOneWidget);
     expect(find.text('🥇'), findsOneWidget);
+    expect(find.text('2 / 2 masada'), findsOneWidget);
     expect(find.textContaining('Henüz masaya oturmayanlar'), findsNothing);
 
     // Kitap kulübü.
-    await tester.tap(find.text('Kitap kulübü'));
+    await tester.tap(find.text('Kitap'));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('club-pick-book')));
     await tester.pumpAndSettle();
@@ -206,6 +230,156 @@ void main() {
     await tester.tap(find.byKey(const Key('leave-confirm')));
     await tester.pumpAndSettle();
     expect(find.textContaining('Henüz bir grubun yok'), findsOneWidget);
+  });
+
+  testWidgets('sohbet: mesaj gelir, yazılır, yalnızca kendi mesajı silinir', (
+    tester,
+  ) async {
+    final group = await can.createGroup('Sabahçılar');
+    await start(tester);
+    await tester.tap(find.byKey(const Key('group-join')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('group-code')), group.code);
+    await tester.tap(find.byKey(const Key('dialog-ok')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sohbet'));
+    await tester.pumpAndSettle();
+    expect(find.text('Masa sessiz'), findsOneWidget);
+
+    await can.sendMessage(group.id, 'Günaydın!');
+    await tester.pumpAndSettle();
+    expect(find.text('Günaydın!'), findsOneWidget);
+    expect(find.textContaining('Can · '), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('chat-field')), 'Sana da ☕');
+    await tester.tap(find.byKey(const Key('chat-send')));
+    await tester.pumpAndSettle();
+    expect(find.text('Sana da ☕'), findsOneWidget);
+    expect(find.textContaining('Sen · '), findsOneWidget);
+
+    // Başkasının mesajında silme çıkmaz.
+    await tester.longPress(find.text('Günaydın!'));
+    await tester.pumpAndSettle();
+    expect(find.text('Mesajı sil'), findsNothing);
+
+    await tester.longPress(find.text('Sana da ☕'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('chat-delete-confirm')));
+    await tester.pumpAndSettle();
+    expect(find.text('Sana da ☕'), findsNothing);
+    expect(find.text('Günaydın!'), findsOneWidget);
+
+    // Yarım kalan mesaj sekme değişince kaybolmaz.
+    await tester.enterText(find.byKey(const Key('chat-field')), 'Yarım');
+    await tester.tap(find.text('Masa'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sohbet'));
+    await tester.pumpAndSettle();
+    expect(find.text('Yarım'), findsOneWidget);
+  });
+
+  testWidgets('ortak bulmaca: kelime bulunur, bitince yeni tur açılır', (
+    tester,
+  ) async {
+    final group = await can.createGroup('Sabahçılar');
+    await start(tester);
+    await tester.tap(find.byKey(const Key('group-join')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('group-code')), group.code);
+    await tester.tap(find.byKey(const Key('dialog-ok')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Oyun'));
+    await tester.pumpAndSettle();
+
+    final puzzle = groupCrossword(group.id, 1);
+    final total = puzzle.words.length;
+    expect(find.text('Ortak bulmaca 1'), findsOneWidget);
+    expect(find.text('İpucu (3)'), findsOneWidget);
+
+    // Elif ilk kelimeye başlar.
+    final word = puzzle.words.first;
+    Future<void> type(String letter) async {
+      final key = find.byKey(Key('cw-key-$letter'));
+      await tester.ensureVisible(key);
+      await tester.tap(key);
+      await tester.pumpAndSettle();
+    }
+
+    await type(word.answer[0]);
+
+    // Can bir kelime buldu: harfleri dolu gelir.
+    await can.claimWord(group.id, round: 1, word: 1);
+    await tester.pumpAndSettle();
+    expect(find.text('Can: 1'), findsOneWidget);
+    expect(find.textContaining(' · Can'), findsOneWidget);
+
+    // Elif'in yarım kelimesi silinmedi; kaldığı yerden bitirir.
+    for (var i = 1; i < word.length; i++) {
+      await type(word.answer[i]);
+    }
+    expect(find.text('Sen: 1'), findsOneWidget);
+    expect(find.textContaining('2 / $total bulundu'), findsOneWidget);
+
+    // Kalanları Can bulur, yeni bulmaca açılır.
+    for (var i = 2; i < total; i++) {
+      await can.claimWord(group.id, round: 1, word: i);
+    }
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const Key('game-next')));
+    await tester.tap(find.byKey(const Key('game-next')));
+    await tester.pumpAndSettle();
+    expect(find.text('Ortak bulmaca 2'), findsOneWidget);
+    expect(find.textContaining('0 / '), findsOneWidget);
+  });
+
+  testWidgets('ortak bulmaca: 3 ipucu hakkı, çıkıp girince yenilenmez', (
+    tester,
+  ) async {
+    final group = await can.createGroup('Sabahçılar');
+    await start(tester);
+    await tester.tap(find.byKey(const Key('group-join')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byKey(const Key('group-code')), group.code);
+    await tester.tap(find.byKey(const Key('dialog-ok')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Oyun'));
+    await tester.pumpAndSettle();
+
+    final word = groupCrossword(group.id, 1).words.first;
+    final hint = find.byKey(const Key('cw-hint'));
+    Finder letter(int i) => find.descendant(
+      of: find.byKey(Key('cw-cell-${word.cells[i].row}-${word.cells[i].col}')),
+      matching: find.text(word.answer[i]),
+    );
+    bool enabled() => tester.widget<TextButton>(hint).onPressed != null;
+
+    for (var left = 2; left >= 0; left--) {
+      await tester.ensureVisible(hint);
+      await tester.tap(hint);
+      await tester.pumpAndSettle();
+      expect(find.text('İpucu ($left)'), findsOneWidget);
+    }
+    expect(enabled(), isFalse);
+
+    // İpucuyla açılan harf silinmez.
+    await tester.ensureVisible(find.byKey(const Key('cw-delete')));
+    for (var i = 0; i < 4; i++) {
+      await tester.tap(find.byKey(const Key('cw-delete')));
+      await tester.pumpAndSettle();
+    }
+    expect(letter(0), findsOneWidget);
+
+    // Gruptan çıkıp yeniden gir: hak yenilenmez, harfler durur.
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sabahçılar'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Oyun'));
+    await tester.pumpAndSettle();
+    expect(find.text('İpucu (0)'), findsOneWidget);
+    expect(enabled(), isFalse);
+    expect(letter(0), findsOneWidget);
+    expect(letter(2), findsOneWidget);
   });
 
   testWidgets('grup kur: yeni grup listede görünür', (tester) async {

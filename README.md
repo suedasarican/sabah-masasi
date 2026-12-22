@@ -63,8 +63,10 @@ Kullanıcı ne kadar vakti olduğunu seçer: **15 dk (Espresso)**, **30 dk (Filt
 
 ### Gruplar (Firebase)
 - **Grup kur / koda katıl:** Her grubun 6 karakterlik davet kodu vardır (karışan 0/O, 1/I karakterleri kullanılmaz).
-- **Bugünün masası:** Seans bitince sonuç gruplara kendiliğinden gönderilir. Skor tablosu çözülen bulmaca sayısı ve Sudoku süresine göre sıralanır; henüz oturmayanlar ayrıca listelenir.
+- **Bugünün masası:** Herkes kendi avatarını (hayvan, renk, süs) seçer; seansını bitiren masaya oturur, diğerlerinin sandalyesi boş bekler. Seans bitince sonuç gruplara kendiliğinden gönderilir. Skor tablosu çözülen bulmaca sayısı ve Sudoku süresine göre sıralanır; henüz oturmayanlar ayrıca listelenir.
 - **Kitap kulübü:** Ortak kitap, üyelerin ilerleme çubukları ve notlar. Notlar yazıldığı sayfaya göre **spoiler korumalıdır**: o sayfaya gelmeyen üye notu gizli görür, isterse açar.
+- **Ortak bulmaca:** Grubun birlikte çözdüğü büyük bir çengel. Sıra ve süre yoktur; isteyen istediği zaman girer, bulduğu kelime avatarının rengine boyanır. Herkesin her bulmacada 3 ipucu hakkı vardır. Bitince yeni tur açılır.
+- **Sohbet:** Üyeler anlık yazışır; herkes yalnızca kendi mesajını silebilir. Uygulama ekranı bıraktırmak için tasarlandığından bildirim ve "görüldü" bilgisi yoktur.
 - Firebase ayarlanmamışsa uygulama tamamen **çevrimdışı** çalışır, Gruplar sekmesi bunu açıklar.
 
 ### Diğer ekranlar
@@ -175,12 +177,14 @@ Başka bir Firebase projesine geçmek için:
 Veri modeli (NoSQL):
 
 ```
-users/{uid}                       ad
+users/{uid}                       ad, avatar
 invites/{kod}                     groupId
-groups/{id}                       name, code, ownerId, memberIds[], members{uid: ad}, book{title, author, pageCount}
+groups/{id}                       name, code, ownerId, memberIds[], members{uid: ad}, avatars{uid: kod}, gameRound, book{title, author, pageCount}
 groups/{id}/scores/{gün_uid}      puzzles, sudokuSeconds, minutes, onPaper
 groups/{id}/progress/{uid}        name, page
 groups/{id}/notes/{otomatik}      uid, name, text, page, createdAt
+groups/{id}/finds/{tur_kelime}    uid, round, word
+groups/{id}/messages/{otomatik}   uid, name, text, createdAt (sunucu saati)
 ```
 
 ### APK alma
@@ -200,7 +204,7 @@ flutter analyze
 flutter test
 ```
 
-90 Dart testi: bulmaca motorları (Sudoku, kelime avı, çengel, masa düzeni; yüzlerce tohumla tek çözüm/geçerlilik), tahtaların dokunma davranışı, seri/istatistik, yerel ve Firebase kimlik doğrulama (`firebase_auth_mocks`), gruplar/skor/kitap kulübü deposu (`fake_cloud_firestore`), hatırlatıcı, PDF menüsü, kitap arama ve **uçtan uca arayüz testleri** (kayıt → seans → sonuç; kâğıt modu; koda katılma → skor tablosu → kitap kulübü → spoiler koruması → gruptan ayrılma; ayrılınca ve hesap silinince grup verisinin temizlenmesi).
+102 Dart testi: bulmaca motorları (Sudoku, kelime avı, çengel, masa düzeni; yüzlerce tohumla tek çözüm/geçerlilik), tahtaların dokunma davranışı, seri/istatistik, yerel ve Firebase kimlik doğrulama (`firebase_auth_mocks`), gruplar/skor/kitap kulübü deposu (`fake_cloud_firestore`), hatırlatıcı, PDF menüsü, kitap arama ve **uçtan uca arayüz testleri** (kayıt → seans → sonuç; kâğıt modu; koda katılma → skor tablosu → kitap kulübü → spoiler koruması → gruptan ayrılma; ayrılınca ve hesap silinince grup verisinin temizlenmesi).
 
 Firestore **güvenlik kuralları** ayrıca gerçek Firestore emülatöründe 37 senaryoyla sınanır (başkası adına skor yazamama, üye olmayanın grubu görememesi, davet kodlarının listelenememesi vb.):
 

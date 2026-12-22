@@ -7,15 +7,42 @@ import 'crossword.dart';
 /// Oynanabilir çengel bulmaca. Hücreye dokunulur, harf alttaki Türkçe
 /// klavyeden girilir. Aynı hücreye tekrar dokunmak yönü değiştirir.
 /// Doğru tamamlanan kelimeler yeşile döner.
+///
+/// [onWordFound] verilirse bulmaca ortak oynanır: [found] içindeki kelimeler
+/// bulanın rengiyle dolu ve kilitli gelir, ipucu sayısı [hintsLeft] kadardır.
 class CrosswordGame extends StatefulWidget {
-  const CrosswordGame({super.key, required this.puzzle, this.onSolved});
+  const CrosswordGame({
+    super.key,
+    required this.puzzle,
+    this.onSolved,
+    this.found = const {},
+    this.onWordFound,
+    this.hinted = const {},
+    this.hintsLeft = 0,
+    this.onHint,
+  });
 
   final CrosswordPuzzle puzzle;
   final void Function(Duration elapsed)? onSolved;
 
+  /// Kelimenin `puzzle.words` içindeki sırası → bulan kişi.
+  final Map<int, WordFinder> found;
+
+  /// Kullanıcı bir kelimeyi tamamlayınca çağrılır. Kaydedilemezse false
+  /// döndürür; kullanıcı son harfi yeniden yazarak tekrar deneyebilir.
+  final Future<bool> Function(int word)? onWordFound;
+
+  /// Ortak bulmacada ipucuyla açılmış hücreler; harfleri silinemez.
+  final Set<GridPos> hinted;
+  final int hintsLeft;
+  final void Function(GridPos cell)? onHint;
+
   @override
   State<CrosswordGame> createState() => _CrosswordGameState();
 }
+
+/// Ortak bulmacada bir kelimeyi bulan kişi.
+typedef WordFinder = ({String name, Color color});
 
 /// Türkçe Q klavye düzeni (Q, W, X yok).
 const _keyRows = [
@@ -28,10 +55,27 @@ class _CrosswordGameState extends State<CrosswordGame> {
   final Map<GridPos, String> _letters = {};
   late GridPos _selected;
   bool _across = true;
-  bool _solved = false;
+  bool _solvedAlone = false;
+  final _reported = <int>{};
   final _stopwatch = Stopwatch()..start();
 
   CrosswordPuzzle get _p => widget.puzzle;
+  bool get _shared => widget.onWordFound != null;
+  bool get _solved =>
+      _shared ? widget.found.length >= _p.words.length : _solvedAlone;
+
+  /// Bulunmuş kelimelerin hücreleri ve bulanın rengi.
+  Map<GridPos, Color> get _locked => {
+    for (final e in widget.found.entries)
+      if (e.key < _p.words.length)
+        for (final c in _p.words[e.key].cells) c: e.value.color,
+  };
+
+  String? _letterAt(GridPos p, Map<GridPos, Color> locked) =>
+      _isFixed(p, locked) ? _p.solution[p] : _letters[p];
+
+  bool _isFixed(GridPos p, Map<GridPos, Color> locked) =>
+      locked.containsKey(p) || widget.hinted.contains(p);
 
   @override
   void initState() {
@@ -41,12 +85,19 @@ class _CrosswordGameState extends State<CrosswordGame> {
     _across = first.across;
   }
 
+  /// Başkasının bulduğu bir kelime ya da ipucu, yarım kelimeyi tamamlayabilir.
+  @override
+  void didUpdateWidget(CrosswordGame oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (_shared) _reportFound();
+  }
+
   CrosswordWord? get _word =>
       _p.wordAt(_selected, across: _across) ??
       _p.wordAt(_selected, across: !_across);
 
-  bool _wordCorrect(CrosswordWord w) =>
-      w.cells.every((c) => _letters[c] == _p.solution[c]);
+  bool _isCorrect(CrosswordWord w, Map<GridPos, Color> locked) =>
+      w.cells.every((c) => _letterAt(c, locked) == _p.solution[c]);
 
   void _select(GridPos pos) {
     setState(() {
@@ -60,10 +111,11 @@ class _CrosswordGameState extends State<CrosswordGame> {
   }
 
   void _selectWord(CrosswordWord w) {
+    final locked = _locked;
     setState(() {
       _across = w.across;
       _selected = w.cells.firstWhere(
-        (c) => _letters[c] == null,
+        (c) => _letterAt(c, locked) == null,
         orElse: () => w.cells.first,
       );
     });
@@ -72,22 +124,39 @@ class _CrosswordGameState extends State<CrosswordGame> {
   void _type(String letter) {
     if (_solved) return;
     final word = _word;
+    final locked = _locked;
     setState(() {
-      _letters[_selected] = letter;
+      if (!_isFixed(_selected, locked)) _letters[_selected] = letter;
       if (word != null) {
         _across = word.across;
         final i = word.cells.indexOf(_selected);
         if (i < word.length - 1) _selected = word.cells[i + 1];
       }
     });
-    _checkSolved();
+    if (_shared) {
+      _reportFound();
+    } else {
+      _checkSolved();
+    }
+  }
+
+  Future<void> _reportFound() async {
+    final locked = _locked;
+    for (final (i, w) in _p.words.indexed) {
+      if (widget.found.containsKey(i) || !_isCorrect(w, locked)) continue;
+      if (!_reported.add(i)) continue;
+      if (!await widget.onWordFound!(i)) _reported.remove(i);
+      if (!mounted) return;
+    }
   }
 
   void _delete() {
     if (_solved) return;
     final word = _word;
+    final locked = _locked;
     setState(() {
-      if (_letters.remove(_selected) == null && word != null) {
+      if ((_isFixed(_selected, locked) || _letters.remove(_selected) == null) &&
+          word != null) {
         final i = word.cells.indexOf(_selected);
         if (i > 0) {
           _selected = word.cells[i - 1];
@@ -101,13 +170,14 @@ class _CrosswordGameState extends State<CrosswordGame> {
   /// hücreye geçer.
   void _hint() {
     if (_solved) return;
+    if (_shared) widget.onHint?.call(_selected);
     _type(_p.solution[_selected]!);
   }
 
   void _checkSolved() {
     if (!_solved && _p.isSolvedBy(_letters)) {
       _stopwatch.stop();
-      setState(() => _solved = true);
+      setState(() => _solvedAlone = true);
       widget.onSolved?.call(_stopwatch.elapsed);
     }
   }
@@ -115,10 +185,11 @@ class _CrosswordGameState extends State<CrosswordGame> {
   @override
   Widget build(BuildContext context) {
     final word = _word;
+    final locked = _locked;
     final active = word?.cells.toSet() ?? const {};
     final correct = {
       for (final w in _p.words)
-        if (_wordCorrect(w)) ...w.cells,
+        if (_isCorrect(w, locked)) ...w.cells,
     };
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -136,7 +207,7 @@ class _CrosswordGameState extends State<CrosswordGame> {
                       Row(
                         children: [
                           for (var c = 0; c < _p.cols; c++)
-                            _cell(GridPos(r, c), cell, active, correct),
+                            _cell(GridPos(r, c), cell, active, correct, locked),
                         ],
                       ),
                   ],
@@ -207,9 +278,13 @@ class _CrosswordGameState extends State<CrosswordGame> {
               const SizedBox(width: 12),
               TextButton.icon(
                 key: const Key('cw-hint'),
-                onPressed: _hint,
+                onPressed:
+                    _shared &&
+                        (widget.hintsLeft <= 0 || _isFixed(_selected, locked))
+                    ? null
+                    : _hint,
                 icon: const Icon(Icons.lightbulb_outline, size: 18),
-                label: const Text('İpucu'),
+                label: Text(_shared ? 'İpucu (${widget.hintsLeft})' : 'İpucu'),
               ),
             ],
           ),
@@ -227,12 +302,13 @@ class _CrosswordGameState extends State<CrosswordGame> {
     double size,
     Set<GridPos> active,
     Set<GridPos> correct,
+    Map<GridPos, Color> locked,
   ) {
     if (!_p.isCell(pos)) return SizedBox(width: size, height: size);
     final number = _p.numberAt(pos);
-    final letter = _letters[pos];
+    final letter = _letterAt(pos, locked);
     Color bg = AppColors.paper;
-    if (correct.contains(pos)) bg = AppColors.sageLight;
+    if (correct.contains(pos)) bg = locked[pos] ?? AppColors.sageLight;
     if (active.contains(pos)) bg = AppColors.foam;
     if (pos == _selected) bg = AppColors.latte;
     return GestureDetector(
@@ -265,7 +341,7 @@ class _CrosswordGameState extends State<CrosswordGame> {
                 style: TextStyle(
                   fontSize: size * 0.48,
                   fontWeight: FontWeight.w700,
-                  color: correct.contains(pos)
+                  color: correct.contains(pos) && !locked.containsKey(pos)
                       ? AppColors.sageDark
                       : AppColors.ink,
                 ),
@@ -275,6 +351,11 @@ class _CrosswordGameState extends State<CrosswordGame> {
         ),
       ),
     );
+  }
+
+  String _finderOf(CrosswordWord w) {
+    final finder = widget.found[_p.words.indexOf(w)];
+    return finder == null ? '' : ' · ${finder.name}';
   }
 
   Widget _clueList(
@@ -300,7 +381,7 @@ class _CrosswordGameState extends State<CrosswordGame> {
             child: Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Text(
-                '${w.number}. ${w.clue} (${w.length})',
+                '${w.number}. ${w.clue} (${w.length})${_finderOf(w)}',
                 style: TextStyle(
                   color: w.cells.every(correct.contains)
                       ? AppColors.muted
