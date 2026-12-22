@@ -57,6 +57,15 @@ Kullanıcı ne kadar vakti olduğunu seçer: **15 dk (Espresso)**, **30 dk (Filt
 - **Kitap kulübü:** Ortak kitap, üyelerin ilerleme çubukları ve notlar. Notlar yazıldığı sayfaya göre **spoiler korumalıdır**: o sayfaya gelmeyen üye notu gizli görür, isterse açar.
 - Firebase ayarlanmamışsa uygulama tamamen **çevrimdışı** çalışır, Gruplar sekmesi bunu açıklar.
 
+### Kahve köşesi
+Bugün ekranındaki fincan kartından açılır (Profil'de de kısayolu var). Bullet journal havasında, noktalı kâğıt üzerinde bir sayfa: her sabahın kahvesi burada birikir.
+- **Sabah haritası:** Ay görünümünde seans yapılan her gün bir fincan çizimidir; kahvenin tonu o sabahki ruh hâlini gösterir (sütlüden demliye). Bir güne dokununca o sabahın özeti açılır: süre, bulmaca, okunan sayfa, ruh hâli ve günlükten bir satır. Yıl görünümü 12 ayı tek sayfada gösterir; altında o yılın sabah sayısı, en uzun seri ve en sık oturulan gün.
+- **Fincan rafı:** Dokuz fincan sabah alışkanlıklarıyla kazanılır (ilk seans, ilk kâğıt seansı, 60 dakikalık seans, 7 ve 30 günlük seri, ilk biten kitap, 25 bulmaca, 30 sabah). Kazanılmayanlar kesik çizgili silüet olarak koşuluyla görünür. Seçilen fincan takvimde ve Bugün ekranında kullanılır. Tüm fincanlar `CustomPainter` ile çizilir, görsel dosyası yoktur.
+- Veriler mevcut seans kayıtlarından türetilir, yani geçmiş sabahlar da haritada görünür.
+
+### Alıntı defteri
+Kitaplık ekranının üstündeki tırnak simgesinden açılır. Okunan kitaplardan cümleler sayfa numarasıyla saklanır; kitaba göre süzülür, uzun basınca silinir. Alıntı kitabın detayından ya da seanstaki okuma bloğunun sonundaki "Aklında kalan bir cümle?" alanından eklenir.
+
 ### Diğer ekranlar
 - **Bugün:** saate göre selamlama, günün menüsü, **seri (streak)**, haftalık kahve fincanı göstergesi, günün 3 işinin işaretlenmesi.
 - **Kitaplık:** Okunuyor / Okunacak / Bitti listeleri. **Google Books API** ile arama (başarısız olursa otomatik **Open Library** yedeği), elle ekleme, ilerleme çubuğu ve kaydırıcı. Son sayfaya gelince kitap otomatik "Bitti" olur.
