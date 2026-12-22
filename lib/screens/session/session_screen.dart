@@ -1,8 +1,7 @@
-import 'dart:math';
-
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../content/daily_menu.dart';
 import '../../core/date_utils.dart';
 import '../../core/theme.dart';
 import '../../games/sudoku/sudoku.dart';
@@ -54,34 +53,10 @@ class _SessionScreenState extends State<SessionScreen> {
       length: widget.length,
       autoStartTimer: widget.autoStartTimer,
     );
-    final routine = context.read<RoutineProvider>();
-    final today = dateOnly(routine.now);
-    final seed = daySeed(today);
-
-    // Aynı gün, aynı uzunlukta herkes aynı bulmacayı alır (günün menüsü).
-    final difficulty = switch (widget.length) {
-      SessionLength.short => SudokuDifficulty.easy,
-      SessionLength.medium => SudokuDifficulty.medium,
-      SessionLength.long => SudokuDifficulty.hard,
-    };
-    _sudoku = SudokuGenerator(Random(seed + difficulty.index))
-        .generate(difficulty);
-
-    final theme = routine.todayContent.wordTheme;
-    _themeName = theme.key;
-    final wordCount = switch (widget.length) {
-      SessionLength.short => 6,
-      SessionLength.medium => 8,
-      SessionLength.long => 10,
-    };
-    final words = (List.of(
-      theme.value,
-    )..shuffle(Random(seed))).take(wordCount).toList();
-    _wordSearch = WordSearchGenerator(Random(seed)).generate(
-      words,
-      size: widget.length == SessionLength.short ? 9 : 10,
-      allowBackwards: widget.length == SessionLength.long,
-    );
+    final menu = DailyMenu(context.read<RoutineProvider>().now, widget.length);
+    _sudoku = menu.sudoku;
+    _wordSearch = menu.wordSearch;
+    _themeName = menu.themeName;
   }
 
   @override

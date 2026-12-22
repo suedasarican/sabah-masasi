@@ -55,6 +55,7 @@ class SessionRecord {
     this.pagesRead = 0,
     this.journalWords = 0,
     this.moodScore,
+    this.onPaper = false,
   });
 
   final String id;
@@ -68,6 +69,9 @@ class SessionRecord {
   final int pagesRead;
   final int journalWords;
   final int? moodScore;
+
+  /// "Kâğıda geç" moduyla, ekransız yapılan seans.
+  final bool onPaper;
 
   /// Seansta gerçekten geçen süre (saniye).
   int get activeSeconds => finishedAt.difference(startedAt).inSeconds;
@@ -87,6 +91,7 @@ class SessionRecord {
     'pagesRead': pagesRead,
     'journalWords': journalWords,
     'moodScore': moodScore,
+    'onPaper': onPaper,
   };
 
   factory SessionRecord.fromJson(Map<String, dynamic> json) => SessionRecord(
@@ -101,5 +106,6 @@ class SessionRecord {
     pagesRead: (json['pagesRead'] as num?)?.toInt() ?? 0,
     journalWords: (json['journalWords'] as num?)?.toInt() ?? 0,
     moodScore: (json['moodScore'] as num?)?.toInt(),
+    onPaper: json['onPaper'] as bool? ?? false,
   );
 }

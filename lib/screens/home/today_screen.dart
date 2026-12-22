@@ -9,6 +9,7 @@ import '../../state/auth_provider.dart';
 import '../../state/routine_provider.dart';
 import '../../widgets/coffee_cup.dart';
 import '../../widgets/common.dart';
+import '../paper/paper_screen.dart';
 import '../session/session_screen.dart';
 
 /// "Bugün" ekranı: selamlama, seri, günün menüsü ve günün 3 işi.
@@ -117,6 +118,16 @@ class _MenuCard extends StatelessWidget {
                 onPressed: () => _chooseLength(context),
               ),
             ),
+            const SizedBox(height: 4),
+            Center(
+              child: TextButton.icon(
+                key: const Key('go-paper'),
+                style: TextButton.styleFrom(foregroundColor: AppColors.latte),
+                icon: const Icon(Icons.print_outlined, size: 18),
+                label: const Text('Ekransız mı? Kâğıda geç'),
+                onPressed: () => _goPaper(context),
+              ),
+            ),
           ],
         ),
       ),
@@ -131,8 +142,11 @@ class _MenuCard extends StatelessWidget {
         SessionStage.cooldown => 'Serbest yazım',
       };
 
-  Future<void> _chooseLength(BuildContext context) async {
-    final length = await showModalBottomSheet<SessionLength>(
+  static Future<SessionLength?> _pickLength(
+    BuildContext context, {
+    String title = 'Ne kadar vaktin var?',
+  }) {
+    return showModalBottomSheet<SessionLength>(
       context: context,
       showDragHandle: true,
       backgroundColor: AppColors.paper,
@@ -143,10 +157,7 @@ class _MenuCard extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                'Ne kadar vaktin var?',
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
+              Text(title, style: Theme.of(context).textTheme.titleLarge),
               const SizedBox(height: 12),
               for (final l in SessionLength.values)
                 Padding(
@@ -180,6 +191,10 @@ class _MenuCard extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _chooseLength(BuildContext context) async {
+    final length = await _pickLength(context);
     if (length == null || !context.mounted) return;
     await Navigator.of(context).push(
       MaterialPageRoute(
@@ -187,6 +202,16 @@ class _MenuCard extends StatelessWidget {
         builder: (_) => SessionScreen(length: length),
       ),
     );
+  }
+
+  Future<void> _goPaper(BuildContext context) async {
+    final length = await _pickLength(
+      context,
+      title: 'Kâğıtta ne kadar vaktin var?',
+    );
+    if (length == null || !context.mounted) return;
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => PaperScreen(length: length)));
   }
 }
 
