@@ -6,31 +6,43 @@
 
 İstanbul Medeniyet Üniversitesi · Bilgisayar Mühendisliği · Mobil Programlama dersi final projesi (2026 Güz).
 
-| Giriş | Bugün | Seans süresi | Isınma: Sudoku |
+| Karşılama | Giriş | Kayıt | Bugün |
 |---|---|---|---|
-| ![](docs/screenshots/01_login.png) | ![](docs/screenshots/03_today.png) | ![](docs/screenshots/04_length.png) | ![](docs/screenshots/05_warmup_sudoku.png) |
+| ![](docs/screenshots/23_intro.png) | ![](docs/screenshots/01_login.png) | ![](docs/screenshots/02_register.png) | ![](docs/screenshots/03_today.png) |
 
-| Isınma: Çengel | Isınma: Masa düzeni | Odaklanma | Zirve: Kelime avı |
+| Seans süresi | Isınma: Sudoku | Isınma: Çengel | Isınma: Masa düzeni |
 |---|---|---|---|
-| ![](docs/screenshots/06_warmup_crossword.png) | ![](docs/screenshots/07_warmup_seating.png) | ![](docs/screenshots/08_focus.png) | ![](docs/screenshots/09_peak_words.png) |
+| ![](docs/screenshots/04_length.png) | ![](docs/screenshots/05_warmup_sudoku.png) | ![](docs/screenshots/06_warmup_crossword.png) | ![](docs/screenshots/07_warmup_seating.png) |
 
-| Zirve: Okuma | Soğuma | Seans özeti | Seans sonrası |
+| Odaklanma | Zirve: Kelime avı | Zirve: Okuma | Soğuma |
 |---|---|---|---|
-| ![](docs/screenshots/10_peak_reading.png) | ![](docs/screenshots/11_cooldown.png) | ![](docs/screenshots/12_summary.png) | ![](docs/screenshots/13_today_done.png) |
+| ![](docs/screenshots/08_focus.png) | ![](docs/screenshots/09_peak_words.png) | ![](docs/screenshots/10_peak_reading.png) | ![](docs/screenshots/11_cooldown.png) |
 
-| Kitaplık | Günlük | Gruplar | Bugünün masası |
+| Seans özeti | Seans sonrası | Kahve köşesi | Kâğıda geç |
 |---|---|---|---|
-| ![](docs/screenshots/14_library.png) | ![](docs/screenshots/15_journal.png) | ![](docs/screenshots/16_groups.png) | ![](docs/screenshots/17_group_today.png) |
+| ![](docs/screenshots/12_summary.png) | ![](docs/screenshots/13_today_done.png) | ![](docs/screenshots/24_corner.png) | ![](docs/screenshots/21_paper_length.png) |
 
-| Kitap kulübü | Profil | Sabah hatırlatıcısı | Kâğıda geç |
+| Kitaplık | Alıntı defteri | Günlük | Duygu takvimi |
 |---|---|---|---|
-| ![](docs/screenshots/18_book_club.png) | ![](docs/screenshots/19_profile.png) | ![](docs/screenshots/20_profile_reminder.png) | ![](docs/screenshots/21_paper_length.png) |
+| ![](docs/screenshots/14_library.png) | ![](docs/screenshots/25_quotes.png) | ![](docs/screenshots/15_journal.png) | ![](docs/screenshots/26_feelings.png) |
+
+| Gruplar | Bugünün masası | Avatar seçimi | Ortak bulmaca |
+|---|---|---|---|
+| ![](docs/screenshots/16_groups.png) | ![](docs/screenshots/17_group_today.png) | ![](docs/screenshots/27_avatar.png) | ![](docs/screenshots/28_group_game.png) |
+
+| Ortak kitaplık | Grubun kitabı | Sohbet | Profil |
+|---|---|---|---|
+| ![](docs/screenshots/18_book_club.png) | ![](docs/screenshots/30_club_book.png) | ![](docs/screenshots/29_group_chat.png) | ![](docs/screenshots/19_profile.png) |
+
+| Sabah hatırlatıcısı |
+|---|
+| <img src="docs/screenshots/20_profile_reminder.png" width="200"> |
 
 **Kâğıda geç** ile oluşan yazdırılabilir menü (4 sayfa A4: Isınma ve Odaklanma, ek bulmacalar, Zirve ve Soğuma, cevaplar):
 
 ![](docs/screenshots/22_paper_pdf.png)
 
-> Gruplar ekranlarındaki örnek üyeler (Can, Ayşe, Mert) görüntü için eklenmiş örnek verilerdir. Hatırlatıcı ekranı telefon uygulamasındaki görünümü gösterir; tarayıcı sürümünde bildirimler kapalıdır.
+> Ekranlardaki kişiler (Elif, Can, Ayşe, Mert), alıntılar ve kayıtlar görüntü için eklenmiş örnek verilerdir. Hatırlatıcı ekranı telefon uygulamasındaki görünümü gösterir; tarayıcı sürümünde bildirimler kapalıdır. Görüntüler `flutter test tool/ekran_goruntuleri_test.dart` ile yeniden üretilir.
 
 ---
 
@@ -103,6 +115,9 @@ Kitaplık ekranının üstündeki tırnak simgesinden açılır. Okunan kitaplar
 | Güvenlik | `crypto` (SHA-256 + tuz) | Şifreler ve günlük PIN'i düz metin saklanmaz |
 | Yazı tipleri | Lora + Nunito (OFL, uygulamaya gömülü) | Kâğıt / kitap hissi, internetsiz de doğru görünüm |
 | Test | `flutter_test`, `http/testing`, `fake_cloud_firestore`, `firebase_auth_mocks`, Firestore emülatörü | Birim, uçtan uca arayüz ve güvenlik kuralı testleri |
+
+### Çizimler
+Uygulamada emoji yerine palete uygun, kendi çizim setimiz kullanılır: aşamalar, ruh hâlleri, duygular, 30 hayvanlı avatarlar ve giriş sahneleri. Ayrıntılar: [docs/gorseller.md](docs/gorseller.md).
 
 ### Renk paleti
 Krem `#F6F0E6` · Kâğıt `#FBF8F2` · Espresso `#4A3426` · Kahve `#7B5B45` · Latte `#D9C3A5` · Adaçayı `#5F7A5C`
@@ -214,7 +229,7 @@ flutter analyze
 flutter test
 ```
 
-133 Dart testi: bulmaca motorları (Sudoku, kelime avı, çengel, masa düzeni; yüzlerce tohumla tek çözüm/geçerlilik), tahtaların dokunma davranışı, seri/istatistik, yerel ve Firebase kimlik doğrulama (`firebase_auth_mocks`), gruplar/skor/kitap kulübü deposu (`fake_cloud_firestore`), hatırlatıcı, PDF menüsü, kitap arama ve **uçtan uca arayüz testleri** (kayıt → seans → sonuç; kâğıt modu; koda katılma → skor tablosu → kitap kulübü → spoiler koruması → gruptan ayrılma; ayrılınca ve hesap silinince grup verisinin temizlenmesi).
+171 Dart testi: bulmaca motorları (Sudoku, kelime avı, çengel, masa düzeni; yüzlerce tohumla tek çözüm/geçerlilik), tahtaların dokunma davranışı, seri/istatistik, yerel ve Firebase kimlik doğrulama (`firebase_auth_mocks`), gruplar/skor/kitap kulübü deposu (`fake_cloud_firestore`), hatırlatıcı, PDF menüsü, kitap arama ve **uçtan uca arayüz testleri** (kayıt → seans → sonuç; kâğıt modu; koda katılma → skor tablosu → kitap kulübü → spoiler koruması → gruptan ayrılma; ayrılınca ve hesap silinince grup verisinin temizlenmesi).
 
 Firestore **güvenlik kuralları** ayrıca gerçek Firestore emülatöründe 71 senaryoyla sınanır (başkası adına skor yazamama, üye olmayanın grubu görememesi, davet kodlarının listelenememesi vb.):
 

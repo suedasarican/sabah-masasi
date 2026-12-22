@@ -38,6 +38,7 @@ class SabahMasasiApp extends StatelessWidget {
     this.showIntro = false,
     this.photoStoreFor,
     this.journalFiles = const DeviceJournalFiles(),
+    this.clock,
   });
 
   final LocalStore store;
@@ -55,9 +56,13 @@ class SabahMasasiApp extends StatelessWidget {
 
   /// İlk açılışta karşılama sayfaları gösterilsin mi? (bkz. [IntroScreen])
   final bool showIntro;
+
   /// Verilmezse platforma uygun fotoğraf deposu kullanılır.
   final PhotoStore Function(String userId)? photoStoreFor;
   final JournalFiles journalFiles;
+
+  /// Verilmezse cihazın saati; ekran görüntüleri sabah saatiyle çekilir.
+  final DateTime Function()? clock;
 
   PhotoStore _photosOf(String userId) =>
       photoStoreFor?.call(userId) ?? PhotoStore.forPlatform(store, userId);
@@ -97,7 +102,8 @@ class SabahMasasiApp extends StatelessWidget {
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
         // Kullanıcı provider'ları Navigator'ın ÜSTÜNE yerleştirilir; böylece
         // sonradan açılan sayfalar (seans, kitap arama…) da onlara erişir.
-        builder: (context, navigator) => _UserScope(child: navigator!),
+        builder: (context, navigator) =>
+            _UserScope(clock: clock, child: navigator!),
         home: AuthGate(showIntro: showIntro),
       ),
     );
@@ -143,9 +149,10 @@ class _AuthGateState extends State<AuthGate> {
 /// (ValueKey) tüm kullanıcı verisi baştan yüklenir; çıkış yapılınca
 /// kullanıcı verisi bellekten atılır.
 class _UserScope extends StatelessWidget {
-  const _UserScope({required this.child});
+  const _UserScope({required this.child, this.clock});
 
   final Widget child;
+  final DateTime Function()? clock;
 
   @override
   Widget build(BuildContext context) {
@@ -165,6 +172,7 @@ class _UserScope extends StatelessWidget {
         ChangeNotifierProvider(
           create: (_) => RoutineProvider(
             repo,
+            clock: clock,
             onRecorded: social == null
                 ? null
                 : (record, all) => _share(social, appUser, record, all),
