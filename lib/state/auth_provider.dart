@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../data/auth_repository.dart';
@@ -8,7 +10,11 @@ enum AuthStatus { unknown, signedOut, signedIn }
 /// Oturum durumunu yöneten provider. Ekranlar bu sınıfı dinler,
 /// giriş/çıkış olduğunda uygulama otomatik olarak doğru ekrana geçer.
 class AuthProvider extends ChangeNotifier {
-  AuthProvider(this._repository);
+  AuthProvider(this._repository, {this.onAccountDeleted});
+
+  /// Hesap silinince, depoda `u.<id>.` dışında kalan verileri (günlük
+  /// fotoğrafları) temizlemek için çağrılır.
+  final Future<void> Function(String userId)? onAccountDeleted;
 
   final AuthRepository _repository;
 
@@ -42,14 +48,27 @@ class AuthProvider extends ChangeNotifier {
 
   /// Hesabı siler. Başarısızsa hata mesajını döndürür.
   Future<String?> deleteAccount(String password) async {
+    final userId = user?.id;
     try {
       await _repository.deleteAccount(password: password);
     } on AuthException catch (e) {
       return e.message;
     }
+    // Hesap silindi; dosya temizliği çıkışı bekletmez.
+    if (userId != null) unawaited(onAccountDeleted?.call(userId));
     _status = AuthStatus.signedOut;
     notifyListeners();
     return null;
+  }
+
+  /// Şifre doğruysa null, değilse hata mesajı döndürür.
+  Future<String?> verifyPassword(String password) async {
+    try {
+      await _repository.verifyPassword(password);
+      return null;
+    } on AuthException catch (e) {
+      return e.message;
+    }
   }
 
   void clearError() {

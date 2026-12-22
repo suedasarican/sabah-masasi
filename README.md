@@ -71,8 +71,8 @@ Kullanıcı ne kadar vakti olduğunu seçer: **15 dk (Espresso)**, **30 dk (Filt
 
 ### Diğer ekranlar
 - **Bugün:** saate göre selamlama, günün menüsü, **seri (streak)**, haftalık kahve fincanı göstergesi, günün 3 işinin işaretlenmesi.
-- **Kitaplık:** Okunuyor / Okunacak / Bitti listeleri. **Google Books API** ile arama (başarısız olursa otomatik **Open Library** yedeği), elle ekleme, ilerleme çubuğu ve kaydırıcı. Son sayfaya gelince kitap otomatik "Bitti" olur.
-- **Günlük:** serbest yazım sayfaları, ruh hâli, okuma ve silme. Seans dışında da yeni sayfa yazılabilir.
+- **Kitaplık:** Okunuyor / Okunacak / Bitti sekmelerinin her biri ahşap bir kitaplıktır; kitaplar raflarda sırtları görünecek şekilde durur, kalınlıkları sayfa sayısından, renkleri kapaktan gelir, raflar doldukça yenisi açılır. Dokunulan kitap raftan öne çekilir. **Google Books API** ile arama (başarısız olursa otomatik **Open Library** yedeği), elle ekleme, ilerleme çubuğu ve kaydırıcı. Son sayfaya gelince kitap otomatik "Bitti" olur.
+- **Günlük:** tek bir spiral ciltli defter; **her gün bir sayfadır** ve sayfalar çevrilir. Sayfada günün sorusu ve cevabı, seansta yazılanlar ve sonradan eklenen notlar bir arada durur. Yazılarda başlık, duygular, etiketler, fotoğraf ve yazma ipucu. Yazarken **otomatik taslak** saklanır, sayfalar sonradan düzenlenir ve favorilenir. Türkçe arama, duygu/etiket süzgeci, **duygu takvimi** ve aylık dağılım. İsteğe bağlı **PIN kilidi** ve fotoğraflar dahil **dosyaya yedekleme / geri yükleme**.
 - **Profil:** son 7 günün grafiği ve toplam istatistikler (seans, süre, güncel/en uzun seri, çözülen bulmaca, kelime, sayfa, bitirilen kitap, ortalama ruh hâli) ve **sabah hatırlatıcısı** (her gün seçilen saatte yerel bildirim).
 - **Hesap:** kayıt ol / giriş yap / çıkış / **hesabı sil** (şifre onayıyla, tüm veriler silinir). Firebase ayarlıysa **Firebase Authentication**, değilse cihazda tuzlanmış **SHA-256** özetiyle çalışır. Her kullanıcının verisi ayrı tutulur.
 
@@ -90,7 +90,8 @@ Kullanıcı ne kadar vakti olduğunu seçer: **15 dk (Espresso)**, **30 dk (Filt
 | Bildirim | `flutter_local_notifications` + `timezone` | Sabah hatırlatıcısı |
 | PDF | `pdf` + `printing` | "Kâğıda geç" çıktısı |
 | Ağ | `http` + **Google Books API** / **Open Library API** | Kitap arama, `FutureBuilder` ile yükleniyor/hata/sonuç durumları |
-| Güvenlik | `crypto` (SHA-256 + tuz) | Şifreler düz metin saklanmaz |
+| Fotoğraf ve dosya | `image_picker`, `path_provider`, `file_picker` | Günlük fotoğrafları cihazda; yedek dosyası kaydetme/açma |
+| Güvenlik | `crypto` (SHA-256 + tuz) | Şifreler ve günlük PIN'i düz metin saklanmaz |
 | Yazı tipleri | Lora + Nunito (OFL, uygulamaya gömülü) | Kâğıt / kitap hissi, internetsiz de doğru görünüm |
 | Test | `flutter_test`, `http/testing`, `fake_cloud_firestore`, `firebase_auth_mocks`, Firestore emülatörü | Birim, uçtan uca arayüz ve güvenlik kuralı testleri |
 
@@ -204,7 +205,7 @@ flutter analyze
 flutter test
 ```
 
-102 Dart testi: bulmaca motorları (Sudoku, kelime avı, çengel, masa düzeni; yüzlerce tohumla tek çözüm/geçerlilik), tahtaların dokunma davranışı, seri/istatistik, yerel ve Firebase kimlik doğrulama (`firebase_auth_mocks`), gruplar/skor/kitap kulübü deposu (`fake_cloud_firestore`), hatırlatıcı, PDF menüsü, kitap arama ve **uçtan uca arayüz testleri** (kayıt → seans → sonuç; kâğıt modu; koda katılma → skor tablosu → kitap kulübü → spoiler koruması → gruptan ayrılma; ayrılınca ve hesap silinince grup verisinin temizlenmesi).
+132 Dart testi: bulmaca motorları (Sudoku, kelime avı, çengel, masa düzeni; yüzlerce tohumla tek çözüm/geçerlilik), tahtaların dokunma davranışı, seri/istatistik, yerel ve Firebase kimlik doğrulama (`firebase_auth_mocks`), gruplar/skor/kitap kulübü deposu (`fake_cloud_firestore`), hatırlatıcı, PDF menüsü, kitap arama ve **uçtan uca arayüz testleri** (kayıt → seans → sonuç; kâğıt modu; koda katılma → skor tablosu → kitap kulübü → spoiler koruması → gruptan ayrılma; ayrılınca ve hesap silinince grup verisinin temizlenmesi).
 
 Firestore **güvenlik kuralları** ayrıca gerçek Firestore emülatöründe 37 senaryoyla sınanır (başkası adına skor yazamama, üye olmayanın grubu görememesi, davet kodlarının listelenememesi vb.):
 
@@ -220,6 +221,7 @@ cd firestore_test && npm install && npm test
 - [x] Çengel bulmaca, Masa düzeni
 - [x] Sabah hatırlatıcısı
 - [x] "Kâğıda geç" PDF modu
+- [x] Günlük: defter tasarımı, PIN kilidi, dosyaya yedek
 - [ ] Kişisel verilerin (kitaplık, günlük) isteğe bağlı bulut yedeği
 - [ ] Barkodla (ISBN) kitap ekleme
 - [ ] Grup içinde ortak seri ve haftalık özet
