@@ -1,6 +1,8 @@
-/// Sosyal alanın modelleri: arkadaş grupları, günün skor tablosu ve kitap
-/// kulübü. Firestore belgelerine ve belgelerden dönüştürülürler.
+/// Sosyal alanın modelleri: arkadaş grupları, günün skor tablosu, kitap
+/// kulübü ve sohbet. Firestore belgelerine ve belgelerden dönüştürülürler.
 library;
+
+import 'package:cloud_firestore/cloud_firestore.dart' show Timestamp;
 
 import '../core/date_utils.dart';
 import 'session.dart';
@@ -36,6 +38,7 @@ class Group {
     required this.code,
     required this.ownerId,
     required this.members,
+    this.avatars = const {},
     this.book,
   });
 
@@ -46,8 +49,11 @@ class Group {
   final String code;
   final String ownerId;
 
-  /// uid → görünen ad.
+  /// uid → görünen ad, katılma sırasıyla.
   final Map<String, String> members;
+
+  /// uid → seçilen avatarın kodu. Seçmeyenler burada yer almaz.
+  final Map<String, String> avatars;
   final ClubBook? book;
 
   factory Group.fromMap(String id, Map<String, dynamic> m) => Group(
@@ -55,9 +61,23 @@ class Group {
     name: m['name'] as String? ?? '',
     code: m['code'] as String? ?? '',
     ownerId: m['ownerId'] as String? ?? '',
-    members: Map<String, String>.from(m['members'] as Map? ?? const {}),
+    members: _inJoinOrder(m['members'], m['memberIds']),
+    avatars: {
+      for (final e in (m['avatars'] as Map? ?? const {}).entries)
+        if (e.value is String) e.key as String: e.value as String,
+    },
     book: ClubBook.fromMap(m['book']),
   );
+
+  /// Firestore haritaları sıra korumaz; sırayı `memberIds` listesi verir.
+  static Map<String, String> _inJoinOrder(Object? members, Object? ids) {
+    final names = Map<String, String>.from(members as Map? ?? const {});
+    return {
+      for (final id in ids as List? ?? const [])
+        if (names.containsKey(id)) id as String: names[id]!,
+      ...names,
+    };
+  }
 }
 
 /// Bir üyenin o günkü sabah sonucu.
@@ -193,5 +213,34 @@ class ClubNote {
     page: (m['page'] as num?)?.toInt() ?? 0,
     createdAt:
         DateTime.tryParse(m['createdAt'] as String? ?? '') ?? DateTime(2000),
+  );
+}
+
+/// Grup sohbetindeki bir mesaj.
+class ChatMessage {
+  const ChatMessage({
+    required this.id,
+    required this.uid,
+    required this.name,
+    required this.text,
+    required this.sentAt,
+  });
+
+  static const maxLength = 500;
+
+  final String id;
+  final String uid;
+  final String name;
+  final String text;
+
+  /// Sunucu saati. Mesaj henüz sunucuya ulaşmadıysa null.
+  final DateTime? sentAt;
+
+  factory ChatMessage.fromMap(String id, Map<String, dynamic> m) => ChatMessage(
+    id: id,
+    uid: m['uid'] as String? ?? '',
+    name: m['name'] as String? ?? '',
+    text: m['text'] as String? ?? '',
+    sentAt: (m['createdAt'] as Timestamp?)?.toDate(),
   );
 }

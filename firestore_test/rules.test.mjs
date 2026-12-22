@@ -3,7 +3,7 @@
 // (Java 21 ve Node 20+ gerekir.)
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
 import { readFileSync } from 'node:fs';
-import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, collection, query, where, getDocs, addDoc, arrayUnion, arrayRemove, deleteField } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, deleteDoc, writeBatch, collection, query, where, getDocs, addDoc, arrayUnion, arrayRemove, deleteField, serverTimestamp } from 'firebase/firestore';
 
 const env = await initializeTestEnvironment({
   projectId: 'sabah-masasi-test',
@@ -59,7 +59,28 @@ await check('başkasının skorunu silemez', () => assertFails(deleteDoc(doc(eli
 await check('ayrılırken kendi skorunu siler', async () => { await assertSucceeds(setDoc(doc(elif, 'groups/g1/scores/2026-12-22_elif'), { uid: 'elif', name: 'Elif', day: '2026-12-22', puzzles: 1, sudokuSeconds: 0, minutes: 15, onPaper: false })); await assertSucceeds(deleteDoc(doc(elif, 'groups/g1/scores/2026-12-22_elif'))); });
 await check('başkasının notunu silemez', async () => { const r = await addDoc(collection(can, 'groups/g1/notes'), { uid: 'can', name: 'Can', text: 'x', page: 1, createdAt: 'x' }); await assertFails(deleteDoc(doc(elif, r.path))); });
 await check('grup birden çok üyeyken silinemez', () => assertFails(deleteDoc(doc(elif, 'groups/g1'))));
-await check('kurucu ayrılır, sahiplik devredilir', () => assertSucceeds(updateDoc(doc(elif, 'groups/g1'), { memberIds: arrayRemove('elif'), 'members.elif': deleteField(), ownerId: 'can' })));
+const msg = (uid, name, extra = {}) => ({ uid, name, text: 'Günaydın', createdAt: serverTimestamp(), ...extra });
+await check('mesaj yazar', () => assertSucceeds(setDoc(doc(can, 'groups/g1/messages/m1'), msg('can', 'Can'))));
+await check('üye mesajları okur', () => assertSucceeds(getDocs(collection(elif, 'groups/g1/messages'))));
+await check('üye olmayan mesajları okuyamaz', () => assertFails(getDocs(collection(mert, 'groups/g1/messages'))));
+await check('üye olmayan mesaj yazamaz', () => assertFails(addDoc(collection(mert, 'groups/g1/messages'), msg('mert', 'Mert'))));
+await check('başkası adına mesaj yazamaz', () => assertFails(addDoc(collection(can, 'groups/g1/messages'), msg('elif', 'elif'))));
+await check('başkasının adıyla görünemez', () => assertFails(addDoc(collection(can, 'groups/g1/messages'), msg('can', 'elif'))));
+await check('boş ya da çok uzun mesaj reddedilir', async () => { await assertFails(addDoc(collection(can, 'groups/g1/messages'), msg('can', 'Can', { text: '' }))); await assertFails(addDoc(collection(can, 'groups/g1/messages'), msg('can', 'Can', { text: 'x'.repeat(1001) }))); });
+await check('uydurma saatli mesaj reddedilir', () => assertFails(addDoc(collection(can, 'groups/g1/messages'), msg('can', 'Can', { createdAt: new Date(2030, 1, 1) }))));
+await check('mesaj değiştirilemez', () => assertFails(updateDoc(doc(can, 'groups/g1/messages/m1'), { text: 'başka' })));
+await check('başkasının mesajını silemez', () => assertFails(deleteDoc(doc(elif, 'groups/g1/messages/m1'))));
+await check('kendi mesajını siler', () => assertSucceeds(deleteDoc(doc(can, 'groups/g1/messages/m1'))));
+await check('kendi avatarını seçer', async () => { await assertSucceeds(updateDoc(doc(can, 'groups/g1'), { 'avatars.can': '2.5.1' })); await assertSucceeds(updateDoc(doc(elif, 'groups/g1'), { 'avatars.elif': '3.0.0' })); });
+await check('başkasının avatarını değiştiremez', () => assertFails(updateDoc(doc(can, 'groups/g1'), { 'avatars.elif': '1.1.1' })));
+await check('bozuk avatar kodu reddedilir', () => assertFails(updateDoc(doc(can, 'groups/g1'), { 'avatars.can': 'merhaba' })));
+await check('üye olmayan avatar yazamaz', () => assertFails(updateDoc(doc(mert, 'groups/g1'), { 'avatars.mert': '1.1.1' })));
+await check('üye başkasını gruptan çıkaramaz', () => assertFails(updateDoc(doc(can, 'groups/g1'), { memberIds: arrayRemove('elif'), 'members.elif': deleteField() })));
+await check('üye sahipliği alamaz', () => assertFails(updateDoc(doc(can, 'groups/g1'), { ownerId: 'can' })));
+await check('üye başkasının adını değiştiremez', () => assertFails(updateDoc(doc(can, 'groups/g1'), { 'members.elif': 'X' })));
+await check('katılan başkasının adını değiştiremez', () => assertFails(updateDoc(doc(mert, 'groups/g1'), { memberIds: arrayUnion('mert'), 'members.mert': 'Mert', 'members.elif': 'X' })));
+await check('sahiplik üye olmayana devredilemez', () => assertFails(updateDoc(doc(elif, 'groups/g1'), { memberIds: arrayRemove('elif'), 'members.elif': deleteField(), ownerId: 'mert' })));
+await check('kurucu ayrılır, sahiplik devredilir', () => assertSucceeds(updateDoc(doc(elif, 'groups/g1'), { memberIds: arrayRemove('elif'), 'members.elif': deleteField(), 'avatars.elif': deleteField(), ownerId: 'can' })));
 await check('ayrılan artık okuyamaz', () => assertFails(getDoc(doc(elif, 'groups/g1'))));
 await check('eski sahibi davet kodunu silemez', () => assertFails(deleteDoc(doc(elif, 'invites/ABC234'))));
 await check('son üye başkalarının eski notlarını temizleyebilir', async () => {
