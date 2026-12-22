@@ -112,8 +112,14 @@ void main() {
 
     // Bugün ekranı güncellendi: seans tamam, işler listede, seri başladı.
     expect(find.text('Bugünkü kahvaltın tamam ☕'), findsOneWidget);
-    expect(find.text('Final raporunu bitir'), findsOneWidget);
     expect(find.text('1 günlük seri 🔥'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Final raporunu bitir'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Final raporunu bitir'), findsOneWidget);
 
     expect(find.text('Bu hafta 1 / 7 sabah'), findsOneWidget);
     // İşi işaretle.
