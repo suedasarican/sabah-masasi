@@ -12,6 +12,7 @@ import '../../state/reminder_provider.dart';
 import '../../state/library_provider.dart';
 import '../../state/routine_provider.dart';
 import '../../widgets/common.dart';
+import '../corner/coffee_corner_screen.dart';
 
 /// Profil ve istatistikler.
 class ProfileScreen extends StatelessWidget {
@@ -82,6 +83,36 @@ class ProfileScreen extends StatelessWidget {
           SectionCard(
             title: 'Son 7 gün',
             child: _WeekChart(days: stats.lastSevenDays()),
+          ),
+          const SizedBox(height: 16),
+          Card(
+            child: ListTile(
+              key: const Key('profile-corner'),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 18,
+                vertical: 6,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              leading: const Icon(
+                Icons.calendar_view_month_outlined,
+                color: AppColors.coffee,
+              ),
+              title: const Text(
+                'Kahve köşesi',
+                style: TextStyle(
+                  fontFamily: AppFonts.serif,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 17,
+                ),
+              ),
+              subtitle: const Text('Sabah haritan ve fincan rafın'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const CoffeeCornerScreen()),
+              ),
+            ),
           ),
           const SizedBox(height: 16),
           SectionCard(

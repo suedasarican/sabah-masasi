@@ -124,7 +124,7 @@ void main() {
 
     // Bugün ekranı güncellendi: seans tamam, işler listede, seri başladı.
     expect(find.text('Bugünkü kahvaltın tamam ☕'), findsOneWidget);
-    expect(find.text('1 günlük seri 🔥'), findsOneWidget);
+    expect(find.text('1 günlük seri'), findsOneWidget);
     await tester.scrollUntilVisible(
       find.text('Final raporunu bitir'),
       200,
@@ -246,6 +246,11 @@ void main() {
       await _pumpFrames(tester, 10);
 
       expect(find.text('Bugünün menüsü'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Sunumu prova et'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Sunumu prova et'), findsOneWidget);
       expect(find.text('Seri başlamayı bekliyor'), findsOneWidget);
     },
@@ -370,7 +375,7 @@ void main() {
       await _pumpFrames(tester, 10);
 
       expect(find.text('Bugünkü kahvaltın tamam ☕'), findsOneWidget);
-      expect(find.text('1 günlük seri 🔥'), findsOneWidget);
+      expect(find.text('1 günlük seri'), findsOneWidget);
       // Seans bitmiş ama iş yazılmamış: kart ona göre konuşur.
       await tester.scrollUntilVisible(
         find.textContaining('Bugün için iş yazmadın'),

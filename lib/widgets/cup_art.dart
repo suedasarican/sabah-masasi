@@ -262,7 +262,10 @@ class _CupArtPainter extends CustomPainter {
         // Kaymak parıltısı
         canvas.drawOval(
           Rect.fromCenter(
-            center: level.center.translate(-level.width * 0.18, -level.height * 0.1),
+            center: level.center.translate(
+              -level.width * 0.18,
+              -level.height * 0.1,
+            ),
             width: level.width * 0.22,
             height: level.height * 0.28,
           ),
@@ -296,7 +299,12 @@ class _CupArtPainter extends CustomPainter {
       ..lineTo(g.bottomLeft, g.bottomY - r)
       ..quadraticBezierTo(g.bottomLeft, g.bottomY, g.bottomLeft + r, g.bottomY)
       ..lineTo(g.bottomRight - r, g.bottomY)
-      ..quadraticBezierTo(g.bottomRight, g.bottomY, g.bottomRight, g.bottomY - r)
+      ..quadraticBezierTo(
+        g.bottomRight,
+        g.bottomY,
+        g.bottomRight,
+        g.bottomY - r,
+      )
       ..lineTo(g.right, g.rimY)
       ..close();
   }
@@ -313,7 +321,11 @@ class _CupArtPainter extends CustomPainter {
         final bandY = g.rimY + 7;
         for (var x = g.left; x < g.right; x += 7) {
           canvas.drawArc(
-            Rect.fromCenter(center: Offset(x + 3.5, bandY), width: 7, height: 7),
+            Rect.fromCenter(
+              center: Offset(x + 3.5, bandY),
+              width: 7,
+              height: 7,
+            ),
             0,
             math.pi,
             false,
@@ -497,7 +509,10 @@ class _CupArtPainter extends CustomPainter {
     const on = 4.0, off = 3.5;
     var d = 0.0;
     while (d < metric.length) {
-      canvas.drawPath(metric.extractPath(d, math.min(d + on, metric.length)), paint);
+      canvas.drawPath(
+        metric.extractPath(d, math.min(d + on, metric.length)),
+        paint,
+      );
       d += on + off;
     }
   }

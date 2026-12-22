@@ -4,11 +4,17 @@ import 'package:provider/provider.dart';
 
 import '../../core/date_utils.dart';
 import '../../core/theme.dart';
+import '../../data/cups.dart';
+import '../../data/morning_map.dart';
+import '../../models/book.dart';
 import '../../models/session.dart';
 import '../../state/auth_provider.dart';
+import '../../state/cup_provider.dart';
+import '../../state/library_provider.dart';
 import '../../state/routine_provider.dart';
-import '../../widgets/coffee_cup.dart';
+import '../../widgets/cup_art.dart';
 import '../../widgets/common.dart';
+import '../corner/coffee_corner_screen.dart';
 import '../paper/paper_screen.dart';
 import '../session/session_screen.dart';
 
@@ -218,63 +224,119 @@ class _MenuCard extends StatelessWidget {
 class _StreakCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
-    final stats = context.watch<RoutineProvider>().stats;
+    final routine = context.watch<RoutineProvider>();
+    final stats = routine.stats;
     final week = stats.lastSevenDays();
     final activeDays = week.where((d) => d.sessions > 0).length;
-    return SectionCard(
-      child: Row(
-        children: [
-          CoffeeCup(fill: activeDays / 7, size: 86),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  stats.currentStreak == 0
-                      ? 'Seri başlamayı bekliyor'
-                      : '${stats.currentStreak} günlük seri 🔥',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Bu hafta $activeDays / 7 sabah',
-                  style: const TextStyle(color: AppColors.muted),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    for (final d in week)
-                      Expanded(
-                        child: Column(
+    final progress = CupProgress.from(
+      routine.sessions,
+      finishedBooks: context
+          .watch<LibraryProvider>()
+          .byStatus(BookStatus.finished)
+          .length,
+    );
+    final cup = context.watch<CupProvider>().effective(progress);
+    final todayMood = MorningMap(routine.sessions).of(routine.now)?.mood;
+    return Card(
+      child: InkWell(
+        key: const Key('open-corner'),
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const CoffeeCornerScreen())),
+        child: Padding(
+          padding: const EdgeInsets.all(18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  CupArt(
+                    style: cup,
+                    size: 86,
+                    fill: stats.doneToday ? 1 : 0,
+                    coffee: coffeeForMood(todayMood),
+                    steam: stats.doneToday,
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          stats.currentStreak == 0
+                              ? 'Seri başlamayı bekliyor'
+                              : '${stats.currentStreak} günlük seri',
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Bu hafta $activeDays / 7 sabah',
+                          style: const TextStyle(color: AppColors.muted),
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
                           children: [
-                            Container(
-                              height: 10,
-                              margin: const EdgeInsets.symmetric(horizontal: 2),
-                              decoration: BoxDecoration(
-                                color: d.sessions > 0
-                                    ? AppColors.sageDark
-                                    : AppColors.foam,
-                                borderRadius: BorderRadius.circular(5),
+                            for (final d in week)
+                              Expanded(
+                                child: Column(
+                                  children: [
+                                    Container(
+                                      height: 10,
+                                      margin: const EdgeInsets.symmetric(
+                                        horizontal: 2,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: d.sessions > 0
+                                            ? AppColors.sageDark
+                                            : AppColors.foam,
+                                        borderRadius: BorderRadius.circular(5),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      DateFormat('E', 'tr_TR').format(d.day),
+                                      style: const TextStyle(
+                                        fontSize: 10,
+                                        color: AppColors.muted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              DateFormat('E', 'tr_TR').format(d.day),
-                              style: const TextStyle(
-                                fontSize: 10,
-                                color: AppColors.muted,
-                              ),
-                            ),
                           ],
                         ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              const Divider(height: 1),
+              const SizedBox(height: 10),
+              const Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Kahve köşesi',
+                      style: TextStyle(
+                        fontFamily: AppFonts.serif,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.espresso,
                       ),
-                  ],
-                ),
-              ],
-            ),
+                    ),
+                  ),
+                  Text(
+                    'Haritan ve rafın',
+                    style: TextStyle(color: AppColors.muted, fontSize: 12),
+                  ),
+                  SizedBox(width: 2),
+                  Icon(Icons.chevron_right, size: 18, color: AppColors.muted),
+                ],
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
